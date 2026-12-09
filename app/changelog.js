@@ -6,6 +6,17 @@
   const APP = g.APP = g.APP || {};
   APP.CHANGELOG = [
     {
+      version: '2.2.1',
+      date: '2026-12-09',
+      items: {
+        improved: [
+          'First-time setup: Max all asks for a second tap before setting a whole section to max.',
+          'Ore income estimates use updated spawn odds for each ore type.',
+          'Share tab: more of the "While you were away" summary can be entered (enemies, bosses, retreats, snowflakes, ores and bars), the time away is typed the way the game shows it (46m 34s), and amounts like 578k are understood.'
+        ]
+      }
+    },
+    {
       version: '2.2.0',
       date: '2026-12-09',
       items: {

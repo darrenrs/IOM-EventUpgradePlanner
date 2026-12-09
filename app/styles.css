@@ -635,3 +635,4 @@ summary:focus-visible{outline-offset:-3px;box-shadow:inset 0 0 0 6px color-mix(i
 .rpx>summary{cursor:pointer;padding:12px 0 0;font-weight:700;min-height:44px;list-style-position:inside}
 .rpx:not([open]){padding-bottom:0}
 .rpx:not([open])>summary{padding-bottom:12px}
+.rpf>label{align-content:start}
