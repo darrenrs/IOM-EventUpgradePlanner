@@ -636,3 +636,4 @@ summary:focus-visible{outline-offset:-3px;box-shadow:inset 0 0 0 6px color-mix(i
 .rpx:not([open]){padding-bottom:0}
 .rpx:not([open])>summary{padding-bottom:12px}
 .rpf>label{align-content:start}
+.credits a{color:var(--goldT);text-decoration:underline;text-underline-offset:2px}
