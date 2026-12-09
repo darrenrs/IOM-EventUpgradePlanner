@@ -6,6 +6,18 @@
   const APP = g.APP = g.APP || {};
   APP.CHANGELOG = [
     {
+      version: '2.2.2',
+      date: '2026-12-09',
+      items: {
+        improved: [
+          'Credits: the Idle Obelisk Miner Wiki and its contributors are credited as a source, under the wiki\'s CC BY-NC-SA 4.0 licence.'
+        ],
+        fixed: [
+          'Pressing Buy or Bought for a rank you already have (for example on a list that hadn\'t refreshed yet) no longer takes the cost a second time.'
+        ]
+      }
+    },
+    {
       version: '2.2.1',
       date: '2026-12-09',
       items: {
