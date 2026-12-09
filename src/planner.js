@@ -421,7 +421,7 @@
       }
       const oldBest = state.bestWave;
       if (w > oldBest) {
-        const bosses = Math.floor(w / d.core.bossEvery) - Math.floor(oldBest / d.core.bossEvery);
+        const bosses = Math.floor(Math.max(0, w - 1) / d.core.bossEvery) - Math.floor(Math.max(0, oldBest - 1) / d.core.bossEvery);
         state.bestWave = w;
         if (bosses > 0) EP.assignBoonPicks(state, bosses * EP.runCfg(state).boonsPerBoss, null, ctxBase.boonRanking);
         claimRewards();

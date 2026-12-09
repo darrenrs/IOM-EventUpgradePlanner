@@ -39,7 +39,7 @@
   // Boon picks earned this run: starting picks, Unlock a Boon gem ranks and boss waves (every 5th wave) reached.
   EP.boonPicksEarned = function (state) {
     const d = EP.data, cfg = state.run === 'corrupted' ? d.core.corruption : d.core.normal;
-    return (cfg.startingBoons || 0) + ((state.gems || {}).g_boon || 0) * (cfg.boonsPerGemRank || 0) + Math.floor(Math.max(0, state.bestWave || 0) / d.core.bossEvery) * (cfg.boonsPerBoss || 0);
+    return (cfg.startingBoons || 0) + ((state.gems || {}).g_boon || 0) * (cfg.boonsPerGemRank || 0) + Math.floor(Math.max(0, (state.bestWave || 0) - 1) / d.core.bossEvery) * (cfg.boonsPerBoss || 0);
   };
   // Picks taken after every boon is maxed (each gives the empty-pool bonus). A stored number wins (the forecast counts
   // them as it goes, and the example save has the game's own count); otherwise: picks earned beyond the whole pool,
