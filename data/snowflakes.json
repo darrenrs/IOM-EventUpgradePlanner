@@ -1,0 +1,264 @@
+{
+ "_doc": "Interactive currency (theme name in theme.json). cost(r)=round(base*growth^(r-1)), except ranks listed in costFirst. Passive upgrades chain: each needs 1 rank of the previous. Event upgrades have no prerequisites. Planning order (player consensus): passive upgrades first; event upgrades only once every passive is maxed, after Snowball and the buddies; Blizzard and Coal Sprite wait for the corrupted run.",
+ "fall": {
+  "intervalMin": 12,
+  "intervalMax": 20,
+  "maxOnScreen": 10,
+  "_doc": "interval / (1 + snowfall%/100); 20 ranks reach 6-10 s"
+ },
+ "flake": {
+  "goldMultBase": 5,
+  "rainbowMultBase": 5,
+  "_doc": "Golden taken from common pool, rainbow from golden pool; rainbow value = goldMult*rainbowMult"
+ },
+ "passive": [
+  {
+   "id": "s_autocatch",
+   "name": "Snowflake Auto Catch +4%",
+   "base": 10,
+   "growth": 1.4,
+   "max": [
+    25,
+    25
+   ],
+   "stat": "autoCatch",
+   "per": 4,
+   "keptOnCorruption": true,
+   "costFirst": [
+    1,
+    3,
+    9,
+    18,
+    34
+   ],
+   "_costNote": "Ranks 1-5 cost 1, 3, 9, 18, 34 since a game update (checked on a fresh save, Dec 2026); ranks 6-25 still follow 10 x 1.4^(r-1) (54, 207, 289, 794, 1111 ... 32142 all checked)."
+  },
+  {
+   "id": "s_rate",
+   "name": "Snowfall Rate +5%",
+   "base": 10,
+   "growth": 1.25,
+   "max": [
+    20,
+    20
+   ],
+   "stat": "snowRate",
+   "per": 5
+  },
+  {
+   "id": "s_gch",
+   "name": "Golden Snowflake Chance +2%",
+   "base": 100,
+   "growth": 1.4,
+   "max": [
+    15,
+    25
+   ],
+   "stat": "snowGold",
+   "per": 2
+  },
+  {
+   "id": "s_gmult",
+   "name": "Golden Snowflake Multiplier +1x",
+   "base": 250,
+   "growth": 1.4,
+   "max": [
+    10,
+    20
+   ],
+   "stat": "snowGoldMult",
+   "per": 1
+  },
+  {
+   "id": "s_rch",
+   "name": "Rainbow Snowflake Chance +1%",
+   "base": 500,
+   "growth": 1.4,
+   "max": [
+    10,
+    20
+   ],
+   "stat": "snowRainbow",
+   "per": 1
+  },
+  {
+   "id": "s_rmult",
+   "name": "Rainbow Snowflake Multiplier +1x",
+   "base": 1000,
+   "growth": 1.4,
+   "max": [
+    15,
+    20
+   ],
+   "stat": "snowRainbowMult",
+   "per": 1
+  }
+ ],
+ "active": [
+  {
+   "id": "s_snowball",
+   "name": "Snowball",
+   "cost": [
+    100
+   ],
+   "max": [
+    1,
+    1
+   ],
+   "_doc": "Every 10 catches: hits each enemy on screen once for 2x Attack minus armor, no crit."
+  },
+  {
+   "id": "s_blizzard",
+   "name": "Blizzard",
+   "cost": [
+    2500
+   ],
+   "max": [
+    1,
+    1
+   ],
+   "requires": "s_snowball",
+   "_doc": "0.5% chance per catch (auto or by hand): 10 extra snowflakes fall, with normal payouts and the same catch odds; they cannot trigger another burst. Income x (1 + 0.05 x share caught).",
+   "normalRun": false
+  }
+ ],
+ "event": [
+  {
+   "id": "s_atk",
+   "name": "Attack Damage +2",
+   "base": 600,
+   "growth": 1.4,
+   "max": [
+    20,
+    30
+   ],
+   "effects": {
+    "atk": 2
+   }
+  },
+  {
+   "id": "s_tap",
+   "name": "Resource Tap Damage +1",
+   "base": 100,
+   "growth": 1.4,
+   "max": [
+    10,
+    30
+   ],
+   "effects": {
+    "tap": 1
+   }
+  },
+  {
+   "id": "s_hp",
+   "name": "Max Health +6",
+   "base": 150,
+   "growth": 1.4,
+   "max": [
+    25,
+    35
+   ],
+   "effects": {
+    "maxHp": 6
+   }
+  },
+  {
+   "id": "s_critdmg",
+   "name": "Crit Damage +0.02x",
+   "base": 800,
+   "growth": 1.4,
+   "max": [
+    20,
+    20
+   ],
+   "effects": {
+    "critDmg": 0.02
+   }
+  },
+  {
+   "id": "s_hpx",
+   "name": "Max Health 1.02x",
+   "base": 5000,
+   "growth": 1.4,
+   "max": [
+    0,
+    15
+   ],
+   "effects": {
+    "hpMultPool": 0.02
+   },
+   "_note": "Corruption only. Costs confirmed x1.4 (wiki). Joining the stat's pooled multiplier is assumed."
+  },
+  {
+   "id": "s_atkx",
+   "name": "Attack Damage 1.02x",
+   "base": 8000,
+   "growth": 1.4,
+   "max": [
+    0,
+    15
+   ],
+   "effects": {
+    "atkMultPool": 0.02
+   },
+   "_note": "Corruption only. Costs confirmed x1.4 (wiki). Joining the stat's pooled multiplier is assumed."
+  },
+  {
+   "id": "s_goldmult",
+   "name": "Golden Resource Multi +4%",
+   "base": 7000,
+   "growth": 1.4,
+   "max": [
+    0,
+    10
+   ],
+   "effects": {
+    "goldMultPct": 4
+   },
+   "_note": "Corruption only. Costs confirmed x1.4 (wiki). Joining the stat's pooled multiplier is assumed."
+  },
+  {
+   "id": "s_coinx",
+   "name": "Coin Income 1.03x",
+   "base": 6000,
+   "growth": 1.4,
+   "max": [
+    0,
+    10
+   ],
+   "effects": {
+    "coinMultPool": 0.03
+   },
+   "_note": "Corruption only. Costs confirmed x1.4 (wiki). Joining the stat's pooled multiplier is assumed."
+  }
+ ],
+ "buddies": [
+  {
+   "id": "jingle_bug",
+   "name": "Jingle Bug",
+   "unlock": 500,
+   "max": 20,
+   "effects": {
+    "coinPct": 5
+   },
+   "levelsOn": "kills",
+   "odds1": 400,
+   "oddsGrowth": 1.3,
+   "_doc": "Odds for level L->L+1 = 1 in odds1*1.3^(L-1). Starts at level 1 when bought."
+  },
+  {
+   "id": "coal_sprite",
+   "name": "Coal Sprite",
+   "unlock": 3000,
+   "max": 20,
+   "effects": {
+    "golden": 0.5
+   },
+   "levelsOn": "nodes",
+   "odds1": 100,
+   "oddsGrowth": 1.3,
+   "normalRun": false
+  }
+ ],
+ "_costCheck": "Sit's next-rank costs match x1.4 exactly: Golden chance r18 30,491; Golden mult r16 38,892; Rainbow chance r14 39,686; Rainbow mult r11 28,925."
+}

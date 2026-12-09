@@ -1,0 +1,466 @@
+/* Planner: what to buy next with each currency, and how long until the goal.
+   - Candidates: next rank of every item you can buy, bundled with any prerequisite ranks it needs (same currency).
+   - Value: extra waves (analytic survival model, live/offline mix) plus income gains converted to waves
+     through what that currency currently buys (λ = best waves per unit among combat upgrades), over a payback horizon.
+   - Forecast: steps through time, earning, buying greedily by value per cost, picking boons at new bosses, claiming
+     reward gems, corrupting at W100 when the goal is in the corrupted run. Heuristic, first version. */
+(function (g) {
+  const EP = g.EP;
+  const clone = o => JSON.parse(JSON.stringify(o));
+  EP.CURRENCIES = ['coins', 't1', 't2', 't3', 't4', 't5', 'gemBars', 'snow'];
+  const TIME_SCALE = 1.1;   // the analytic model's run time is ~10% short of the simulation (see test/calib_survival.js)
+
+  // ---------- event schedule: last day of the previous month 22:00 UTC to last day of this month 22:00 UTC (Feb/Apr/Jun/Aug/Oct/Dec)
+  EP.EVENT_MONTHS = [1, 3, 5, 7, 9, 11];
+  EP.eventWindow = function (now) {
+    const y = new Date(now).getUTCFullYear();
+    for (let yy = y - 1; yy <= y + 1; yy++) for (const m of EP.EVENT_MONTHS) {
+      const start = Date.UTC(yy, m, 0, 22, 0, 0), end = Date.UTC(yy, m + 1, 0, 22, 0, 0);
+      if (end > now) return { start, end };
+    }
+    return null;
+  };
+
+  // ---------- item helpers
+  const bucket = { refinement: 'refinement', gems: 'gems', tree: 'tree', boon: 'boons', snowPassive: 'snow', snowEvent: 'snow', snowActive: 'snow', buddy: 'buddies' };
+  EP.rankOf = (state, id) => { const it = EP.items[id]; return (state[bucket[it.kind]] || {})[id] || 0; };
+  EP.setRank = (state, id, r) => { const it = EP.items[id]; const b = bucket[it.kind]; state[b] = state[b] || {}; state[b][id] = r; };
+  EP.currencyOf = function (id) {
+    const it = EP.items[id];
+    if (it.kind === 'refinement') return it.tier;
+    if (it.kind === 'gems') return 'gemBars';
+    if (it.kind === 'tree') return 'coins';
+    return 'snow';
+  };
+  EP.itemMax = function (state, id) {
+    const it = EP.items[id];
+    if (it.kind === 'buddy') return 1;                 // buying = unlocking; levels come from play
+    if (it.kind === 'boon') return it.def.max;
+    return EP.maxRank(it.def, state.run);
+  };
+  EP.itemCost = function (id, r) {
+    const it = EP.items[id];
+    if (it.kind === 'buddy') return it.def.unlock;
+    return EP.cost(it.def, r);
+  };
+  EP.autoCraftOwned = function (state, tier) {
+    const id = EP.autoCraftIds[tier]; return id ? EP.rankOf(state, id) > 0 : false;
+  };
+  EP.indexPlanner = function () {
+    const d = EP.data; EP.autoCraftIds = {};
+    Object.values(d.refinement.tiers).forEach(l => l.forEach(u => { if (u.autoCraft) EP.autoCraftIds[u.autoCraft] = u.id; }));
+    d.gems.upgrades.forEach(u => { if (u.autoCraft) EP.autoCraftIds[u.autoCraft] = u.id; });
+  };
+
+  // Steps needed before `id` can be bought (excluding id itself), cheapest path; null if locked.
+  function prereqs(state, id, depth) {
+    if ((depth || 0) > 12) return null;
+    const d = EP.data, it = EP.items[id], run = state.run;
+    if (EP.itemMax(state, id) <= 0) return null;
+    if (it.kind === 'refinement') {
+      if (!EP.unlockedTiers(run, Math.max(1, state.bestWave)).some(t => t.id === it.tier)) return null;
+      const list = d.refinement.tiers[it.tier];
+      for (let i = it.order - 1; i >= 0; i--) {
+        const prev = list[i];
+        if (EP.maxRank(prev, run) <= 0) continue;
+        if (EP.rankOf(state, prev.id) >= 1) return [];
+        const sub = prereqs(state, prev.id, (depth || 0) + 1); if (!sub) return null;
+        return sub.concat([{ id: prev.id, to: 1 }]);
+      }
+      return [];
+    }
+    if (it.kind === 'tree') {
+      const u = it.def, tr = d.training;
+      if (tr.corruptRows.includes(u.row) && run !== 'corrupted') return null;
+      if (Math.max(1, state.bestWave) < tr.rowWaves[u.row]) return null;
+      for (const grp of tr.choiceGroups) if (grp.includes(id) && grp.some(o => o !== id && EP.rankOf(state, o) > 0)) return null;
+      if (!u.req) return [];
+      if (u.req.any.some(o => EP.rankOf(state, o) >= u.req.lv)) return [];
+      let best = null, bestCost = Infinity;
+      for (const o of u.req.any) {
+        if (EP.itemMax(state, o) < u.req.lv) continue;
+        const sub = prereqs(state, o, (depth || 0) + 1); if (!sub) continue;
+        const steps = sub.concat([{ id: o, to: u.req.lv }]);
+        const c = stepsCost(state, steps);
+        if (c < bestCost) { bestCost = c; best = steps; }
+      }
+      return best;
+    }
+    if (it.kind === 'gems') {   // gem bar upgrades chain like a refinery tier: each needs 1 rank of the one before it (this run's ranks)
+      const list = d.gems.upgrades;
+      for (let i = it.order - 1; i >= 0; i--) {
+        const prev = list[i];
+        if (EP.maxRank(prev, run) <= 0) continue;
+        if (EP.rankOf(state, prev.id) >= 1) return [];
+        const sub = prereqs(state, prev.id, (depth || 0) + 1); if (!sub) return null;
+        return sub.concat([{ id: prev.id, to: 1 }]);
+      }
+      return [];
+    }
+    if (it.kind === 'snowPassive') {
+      const list = d.snowflakes.passive, i = it.order;
+      if (i === 0 || EP.rankOf(state, list[i - 1].id) >= 1) return [];
+      const sub = prereqs(state, list[i - 1].id, (depth || 0) + 1); if (!sub) return null;
+      return sub.concat([{ id: list[i - 1].id, to: 1 }]);
+    }
+    if (it.kind === 'snowActive' && it.def.requires && EP.rankOf(state, it.def.requires) < 1) {
+      const sub = prereqs(state, it.def.requires, (depth || 0) + 1); if (!sub) return null;
+      return sub.concat([{ id: it.def.requires, to: 1 }]);
+    }
+    if (it.kind === 'buddy' && EP.rankOf(state, id) > 0) return null;
+    return [];
+  }
+  EP.prereqs = prereqs;
+  function stepsCost(state, steps) {
+    let c = 0; const tmp = {};
+    for (const s of steps) {
+      const from = tmp[s.id] != null ? tmp[s.id] : EP.rankOf(state, s.id);
+      for (let r = from + 1; r <= s.to; r++) c += EP.itemCost(s.id, r);
+      tmp[s.id] = Math.max(from, s.to);
+    }
+    return c;
+  }
+  EP.stepsCost = stepsCost;
+  function applySteps(state, steps) {
+    for (const s of steps) {
+      if (EP.items[s.id].kind === 'buddy') { if (!EP.rankOf(state, s.id)) EP.setRank(state, s.id, 1); continue; }
+      if (EP.rankOf(state, s.id) < s.to) EP.setRank(state, s.id, s.to);
+      if (s.id === 'g_boon') state._newBoonPicks = (state._newBoonPicks || 0) + (s.to - (s.from || s.to - 1)) * EP.runCfg(state).boonsPerGemRank;
+    }
+  }
+  EP.applySteps = applySteps;
+  EP.runCfg = state => state.run === 'corrupted' ? EP.data.core.corruption : EP.data.core.normal;
+
+  // Snowflake spending order (player consensus): passive upgrades first. Event upgrades open only once every passive
+  // upgrade is maxed, and the first one also buys any missing Snowball, Blizzard and buddies. Items marked
+  // normalRun:false (Blizzard, Coal Sprite) wait for the corrupted run.
+  EP.snowPassivesMaxed = state => EP.data.snowflakes.passive.every(u => EP.rankOf(state, u.id) >= EP.maxRank(u, state.run));
+  const snowRunOk = (state, def) => def.normalRun !== false || state.run === 'corrupted';
+  function snowGate(state) {
+    const sf = EP.data.snowflakes, steps = [];
+    sf.active.concat(sf.buddies).forEach(u => { if (snowRunOk(state, u) && EP.rankOf(state, u.id) < 1) steps.push({ id: u.id, to: 1 }); });
+    return steps;
+  }
+  // All candidate purchases. settings.gems === 'none' hides gem bar upgrades.
+  // withGated: also return event upgrades still waiting on the passives (marked gated), used only to price snowflakes.
+  EP.candidates = function (state, settings, withGated) {
+    const out = [];
+    const passivesMaxed = (settings && settings.snowOrder === 'value') || EP.snowPassivesMaxed(state);   // 'value': no passives-first rule
+    for (const id in EP.items) {
+      const it = EP.items[id];
+      if (it.kind === 'boon') continue;
+      if (it.kind === 'gems' && settings && settings.gems === 'none' && !settings._allowGems) continue;
+      if ((it.kind === 'snowActive' || it.kind === 'buddy') && !snowRunOk(state, it.def)) continue;
+      const gated = it.kind === 'snowEvent' && !passivesMaxed;
+      if (gated && !withGated) continue;
+      const max = EP.itemMax(state, id), r = EP.rankOf(state, id);
+      if (r >= max) continue;
+      let pre = prereqs(state, id); if (!pre) continue;
+      if (it.kind === 'snowEvent' && !gated) pre = snowGate(state).concat(pre);
+      const steps = pre.concat([{ id, to: r + 1, from: r }]);
+      out.push({ id, cur: EP.currencyOf(id), steps, cost: stepsCost(state, steps), rank: r + 1, max, kind: it.kind, name: it.def.name, bundle: pre.length > 0, gated });
+    }
+    return out;
+  };
+
+  // ---------- buddies: expected level after `events` kills / nodes
+  EP.buddyLevelAfter = function (def, level, events) {
+    let L = Math.max(1, level), left = events;
+    while (L < def.max) { const need = def.odds1 * Math.pow(def.oddsGrowth, L - 1); if (left < need) { L += left / need; break; } left -= need; L++; }
+    return Math.min(def.max, L);
+  };
+
+  // ---------- boons: rank unowned boon levels by extra waves (used for boss picks and the "best boons" list)
+  EP.assignBoonPicks = function (state, picks, ctx, ranking) {
+    const d = EP.data;
+    ranking = ranking || EP.boonOrder(state, ctx);
+    for (let i = 0; i < picks; i++) {
+      const next = ranking.find(b => (state.boons[b] || 0) < EP.items[b].def.max);
+      if (next) state.boons[next] = (state.boons[next] || 0) + 1; else state.extraBoonPicks = (state.extraBoonPicks || 0) + 1;
+    }
+  };
+  // Order of boon ids, best first. Uses the model when ctx given, else the data's defaultRank.
+  EP.boonOrder = function (state, ctx) {
+    const list = EP.data.boons.boons.filter(b => !b.avoid || true);
+    if (!ctx || !ctx.model) return list.slice().sort((a, b) => a.defaultRank - b.defaultRank).map(b => b.id);
+    return EP.rankBoons(state, ctx).map(x => x.id);
+  };
+  EP.rankBoons = function (state, ctx) {
+    const base = EP.evalState(state, ctx), out = [];
+    for (const b of EP.data.boons.boons) {
+      const r = state.boons[b.id] || 0; if (r >= b.max) continue;
+      const s = clone(state); s.boons[b.id] = r + 1;
+      const m = EP.evalState(s, ctx);
+      const inc = incomeValue(base, m, ctx);
+      out.push({ id: b.id, name: b.name, rarity: b.rarity, rank: r, max: b.max, dFront: m.front - base.front, value: m.front - base.front + inc, avoid: !!b.avoid });
+    }
+    out.sort((a, b) => b.value - a.value || a.rank - b.rank);
+    return out;
+  };
+
+  // ---------- one state's numbers
+  // ctx: { share (0..1 online), checkInH, bins, horizonH, lambda }
+  EP.evalState = function (state, ctx) {
+    const d = EP.data, st = EP.computeStats(state), share = ctx.share;
+    const bins = ctx.bins || 64, best = Math.max(1, state.bestWave);
+    const L = share > 0 ? EP.survival(st, { bins }) : null;
+    const O = share < 1 ? EP.survival(st, { offline: true, bins }) : null;
+    const mix = (f) => (L ? share * f(L) : 0) + (O ? (1 - share) * f(O) : 0);
+    const front = mix(x => x.expEnd);
+    const coinsPerH = mix(x => x.coinsPerSec) * 3600 / TIME_SCALE;
+    const killsPerH = mix(x => x.killsPerRun / Math.max(1, x.secPerRun)) * 3600 / TIME_SCALE;
+    const ore = EP.oreIncome(st, best, false);
+    const bars = {};
+    const tiers = EP.unlockedTiers(state.run, best);
+    tiers.forEach(t => {
+      const fromOre = ore.perSec[t.id] * 3600 / t.oresPerBar;
+      const smeltCap = 3600 / EP.smeltSeconds(st, t.id);
+      const manualCap = EP.autoCraftOwned(state, t.id) ? Infinity : d.refining.queueMax / Math.max(0.25, ctx.checkInH);
+      bars[t.id] = Math.min(fromOre, smeltCap, manualCap);
+    });
+    const gemBarCap = Math.min(3600 / EP.smeltSeconds(st, 'gem'), EP.autoCraftOwned(state, 'gem') ? Infinity : d.refining.queueMax / Math.max(0.25, ctx.checkInH));
+    const snow = EP.snowIncome(state, st, ctx.manualCatch != null ? ctx.manualCatch : share);
+    const nodesPerH = ore.spawnsPerSec * ore.minedShare * 3600;
+    return { st, L, O, front, coinsPerH, killsPerH, bars, gemBarCap, snowPerH: snow.perHour, snow, ore, nodesPerH,
+      income: Object.assign({ coins: coinsPerH, snow: snow.perHour }, bars) };
+  };
+
+  function incomeValue(base, m, ctx) {
+    if (!ctx.lambda) return 0;
+    let v = 0;
+    for (const c in ctx.lambda) {
+      const di = (m.income[c] || 0) - (base.income[c] || 0);
+      if (di) v += di * ctx.horizonH * ctx.lambda[c];
+    }
+    return v;
+  }
+
+  // λ: waves one unit of each currency is worth. A unit is worth what it buys: spend the income expected over the
+  // horizon on that currency's best upgrades, in order, and average waves per unit over that spend. An upgrade's
+  // waves count its direct gain plus extra income in OTHER currencies at their λ (its own currency's income is left
+  // out here, so λ never feeds on itself; it is added when the upgrade is valued). A few passes let currencies that
+  // buy each other's income settle. Starts from direct waves only.
+  EP.currencyWorth = function (base, evals, horizonH) {
+    let lambda = {};
+    for (let pass = 0; pass < 4; pass++) {
+      const by = {};
+      evals.forEach(({ c, m }) => {
+        if (!c.cost) return;
+        let v = m.front - base.front;
+        if (pass) for (const k in lambda) if (k !== c.cur) { const di = (m.income[k] || 0) - (base.income[k] || 0); if (di) v += di * horizonH * lambda[k]; }
+        if (v > 0) (by[c.cur] = by[c.cur] || []).push({ v, cost: c.cost });
+      });
+      const next = {};
+      for (const k in by) {
+        const l = by[k].sort((a, b) => b.v / b.cost - a.v / a.cost);
+        const budget = Math.max((base.income[k] || 0) * horizonH, l.reduce((a, x) => Math.min(a, x.cost), Infinity));
+        let v = 0, spent = 0;
+        for (const x of l) if (spent + x.cost <= budget) { v += x.v; spent += x.cost; }
+        next[k] = spent ? v / spent : l[0].v / l[0].cost;
+      }
+      lambda = next;
+    }
+    return lambda;
+  };
+
+  // Value every candidate. Returns { base, list: [{...cand, dFront, dIncome, value, score}], lambda, byCur }
+  EP.rankCandidates = function (state, ctx, settings, cache) {
+    const base = EP.evalState(state, ctx);
+    const cands = EP.candidates(state, settings, true);   // gated event upgrades still set what a snowflake is worth
+    const boonRank = ctx.boonRanking || null;
+    const evals = cands.map(c => {
+      const key = c.steps.map(s => s.id + ':' + s.to).join(',');
+      let m = cache && cache[key];
+      if (!m) {
+        const s = clone(state); applySteps(s, c.steps);
+        if (c.kind === 'buddy') {                                   // value at the level expected half-way through the horizon
+          const def = EP.items[c.id].def, ev = def.levelsOn === 'kills' ? base.killsPerH : base.nodesPerH;
+          s.buddies[c.id] = Math.max(1, Math.floor(EP.buddyLevelAfter(def, 1, ev * ctx.horizonH / 2)));
+        }
+        if (s._newBoonPicks) { EP.assignBoonPicks(s, s._newBoonPicks, null, boonRank); delete s._newBoonPicks; }
+        const r = EP.evalState(s, ctx);
+        m = { front: r.front, income: r.income };
+        if (cache) cache[key] = m;
+      }
+      return { c, m };
+    });
+    const lambda = EP.currencyWorth(base, evals, ctx.horizonH);
+    const vctx = Object.assign({}, ctx, { lambda });
+    const list = evals.filter(({ c }) => !c.gated).map(({ c, m }) => {
+      const dFront = m.front - base.front;
+      const dIncome = {}; for (const k in m.income) { const di = m.income[k] - (base.income[k] || 0); if (Math.abs(di) > 1e-9) dIncome[k] = di; }
+      let value = dFront + incomeValue(base, m, vctx);
+      // Auto Catch is kept through corruption: when the goal is in the corrupted run, count its snowflake gain once more for that run
+      if (ctx.carryAC && state.run === 'normal' && c.id === 's_autocatch' && lambda.snow) value += ((m.income.snow || 0) - (base.income.snow || 0)) * ctx.horizonH * lambda.snow;
+      return Object.assign({}, c, { dFront, dIncome, value, score: c.cost > 0 ? value / c.cost : 0 });
+    });
+    const byCur = {};
+    EP.CURRENCIES.forEach(k => { byCur[k] = list.filter(x => x.cur === k).sort((a, b) => b.score - a.score || a.cost - b.cost); });
+    return { base, list, lambda, byCur };
+  };
+
+  // Shopping list for one currency: buy in score order; save for a better item when it is close.
+  EP.buyPlan = function (sorted, have, incomePerH, checkInH) {
+    const plan = []; let money = have; let saving = null;
+    const useful = sorted.filter(x => x.value > 1e-6);
+    for (const x of useful) {
+      if (saving) {   // only cheap fillers (≤10% of the target) once we are saving
+        if (x.cost <= saving.cost * 0.1 && x.cost <= money - 0) { plan.push(x); money -= x.cost; }
+        continue;
+      }
+      if (x.cost <= money) { plan.push(x); money -= x.cost; continue; }
+      const waitH = incomePerH > 0 ? (x.cost - money) / incomePerH : Infinity;
+      saving = Object.assign({ waitH }, x);
+    }
+    return { buy: plan, saving, left: money };
+  };
+
+  // ---------- corruption
+  EP.corrupt = function (state, wallet) {
+    const d = EP.data, s = EP.emptyState('corrupted');
+    s.gems = clone(state.gems || {});
+    for (const u of d.snowflakes.passive) if (u.keptOnCorruption && state.snow[u.id]) s.snow[u.id] = state.snow[u.id];
+    s.bestWave = 0;
+    const picks = d.core.corruption.startingBoons + (s.gems.g_boon || 0) * d.core.corruption.boonsPerGemRank;
+    s._pendingPicks = picks;
+    const w = { coins: 0, snow: 0, gems: wallet.gems || 0, bars: { gem: (wallet.bars && wallet.bars.gem) || 0 } };
+    return { state: s, wallet: w };
+  };
+
+  // ---------- forecast
+  // input: { state, wallet, goal:{run,wave}, hoursLeft, settings:{share, checkInH, gems:'none'|'mine'}, extraGems, budgetMs, coarse }
+  EP.forecast = function (input) {
+    const d = EP.data, t0 = Date.now(), budget = input.budgetMs || 6000;
+    let state = clone(input.state); const wallet = clone(input.wallet || {});
+    wallet.bars = wallet.bars || {}; ['t1', 't2', 't3', 't4', 't5', 'gem'].forEach(k => wallet.bars[k] = wallet.bars[k] || 0);
+    wallet.coins = wallet.coins || 0; wallet.snow = wallet.snow || 0; wallet.gems = (wallet.gems || 0) + (input.extraGems || 0);
+    // ore already mined counts as bars (smelting time ignored at the start)
+    if (wallet.ores) for (const t of d.refining.tiers) if (t.nodeHp && wallet.ores[t.id]) wallet.bars[t.id] += Math.floor(wallet.ores[t.id] / t.oresPerBar);
+    state.bestWave = Math.max(1, state.bestWave || 1);
+    if (state.extraBoonPicks == null) state.extraBoonPicks = EP.extraBoonPicks(state);   // later picks past the pool are counted as they happen
+    const S = input.settings, goal = input.goal, coarse = !!input.coarse;
+    const useGems = S.gems !== 'none' || input.extraGems > 0;
+    const settings = Object.assign({}, S, { _allowGems: useGems });
+    if (!useGems) settings.gems = 'none';
+    const ctxBase = { share: S.share, checkInH: S.checkInH, bins: coarse ? 40 : 56, manualCatch: S.manualCatch, carryAC: goal.run === 'corrupted' };
+    const timeline = [], buys = [], events = [];
+    let t = 0, reachedAt = null, lastRank = -1e9, ranked = null, corruptedAt = null, cache = {};
+    const maxH = input.hoursLeft;
+    const rewardsClaimed = {};
+    const claimRewards = () => {
+      const list = d.rewards[state.run] || [];
+      for (const r of list) { const k = state.run + r.wave; if (!rewardsClaimed[k] && state.bestWave >= r.wave) { rewardsClaimed[k] = 1; if (r.gems) { wallet.gems += r.gems; events.push({ h: t, text: 'W' + r.wave + ' reward: ' + r.gems + ' gems' }); } } }
+    };
+    // rewards at or below the starting best wave were already claimed
+    for (const r of d.rewards[state.run] || []) if (state.bestWave >= r.wave) rewardsClaimed[state.run + r.wave] = 1;
+    let truncated = false, gemsSpent = 0;
+    const gemCap = input.gemCap != null ? input.gemCap : Infinity;
+    while (t < maxH) {
+      if (Date.now() - t0 > budget) { truncated = true; break; }
+      if (state.run === goal.run && state.bestWave >= goal.wave) { reachedAt = t; break; }
+      if (state.run === 'normal' && goal.run === 'corrupted' && state.bestWave >= d.core.corruptionUnlockWave) {
+        const c = EP.corrupt(state, wallet); state = c.state; Object.keys(wallet).forEach(k => delete wallet[k]); Object.assign(wallet, c.wallet);
+        wallet.bars = Object.assign({ t1: 0, t2: 0, t3: 0, t4: 0, t5: 0 }, wallet.bars);
+        state.bestWave = 1; corruptedAt = t; events.push({ h: t, text: 'Corrupt' }); ranked = null; cache = {};
+        EP.assignBoonPicks(state, state._pendingPicks, null, ctxBase.boonRanking); delete state._pendingPicks;
+      }
+      const dt = coarse ? (t < 24 ? 2 : 6) : (t < 12 ? 0.5 : t < 48 ? 1 : t < 120 ? 3 : 6);
+      const horizonH = Math.max(1, Math.min(24, maxH - t));
+      const ctx = Object.assign({}, ctxBase, { horizonH });
+      // re-rank: often early, less later
+      const rerankEvery = coarse ? (t < 96 ? 12 : 48) : (t < 24 ? 4 : t < 96 ? 18 : 72);
+      ctx.bins = t < 48 && !coarse ? ctxBase.bins : 40;
+      if (!ranked || t - lastRank >= rerankEvery) {
+        ctxBase.boonRanking = EP.boonOrder(state, null);
+        ranked = EP.rankCandidates(state, ctx, settings, cache); lastRank = t; cache = {};
+      }
+      // gems -> gem bars (smelting)
+      if (useGems && wallet.gems >= d.gems.gemsPerBar) {
+        const m0 = EP.evalState(state, ctx);
+        const nb = Math.min(Math.floor(wallet.gems / d.gems.gemsPerBar), m0.gemBarCap * dt);
+        wallet.bars.gem += nb; wallet.gems -= nb * d.gems.gemsPerBar;
+      }
+      // buy greedily per currency
+      for (const cur of EP.CURRENCIES) {
+        const have = () => cur === 'coins' ? wallet.coins : cur === 'snow' ? wallet.snow : cur === 'gemBars' ? wallet.bars.gem : wallet.bars[cur];
+        const spend = v => { if (cur === 'coins') wallet.coins -= v; else if (cur === 'snow') wallet.snow -= v; else if (cur === 'gemBars') wallet.bars.gem -= v; else wallet.bars[cur] -= v; };
+        if (cur === 'gemBars' && !useGems) continue;
+        let guard = 0;
+        while (guard++ < 200) {
+          // refresh costs/validity of cached ranking for this currency; value per rank kept from last ranking
+          const fresh = EP.candidates(state, settings).filter(c => c.cur === cur);
+          if (!fresh.length) break;
+          const valueOf = id => { const x = ranked.list.find(r => r.id === id); return x ? x.value : 0; };
+          fresh.forEach(c => { c.value = valueOf(c.id); c.score = c.cost ? c.value / c.cost : 0; });
+          fresh.sort((a, b) => b.score - a.score);
+          const capOk = c => cur !== 'gemBars' || gemsSpent + c.cost * d.gems.gemsPerBar <= gemCap;
+          const top = fresh.find(c => c.value > 1e-6 && capOk(c)); if (!top) break;
+          if (top.cost <= have()) { if (cur === 'gemBars') gemsSpent += top.cost * d.gems.gemsPerBar; spend(top.cost); applySteps(state, top.steps); buys.push({ h: t, id: top.id, to: top.rank, cur, cost: top.cost, steps: top.steps.map(x => ({ id: x.id, to: x.to })) });
+            if (state._newBoonPicks) { EP.assignBoonPicks(state, state._newBoonPicks, null, ctxBase.boonRanking); delete state._newBoonPicks; }
+            if (EP.items[top.id].kind === 'buddy') state.buddies[top.id] = 1;
+            continue; }
+          // cheap filler while saving
+          const filler = fresh.find(c => c !== top && c.value > 1e-6 && capOk(c) && c.cost <= have() && c.cost <= top.cost * 0.1);
+          if (filler) { if (cur === 'gemBars') gemsSpent += filler.cost * d.gems.gemsPerBar; spend(filler.cost); applySteps(state, filler.steps); buys.push({ h: t, id: filler.id, to: filler.rank, cur, cost: filler.cost, steps: filler.steps.map(x => ({ id: x.id, to: x.to })) });
+            if (state._newBoonPicks) { EP.assignBoonPicks(state, state._newBoonPicks, null, ctxBase.boonRanking); delete state._newBoonPicks; }
+            continue; }
+          break;
+        }
+      }
+      // earn and progress over dt
+      const m = EP.evalState(state, ctx);
+      wallet.coins += m.coinsPerH * dt; wallet.snow += m.snowPerH * dt;
+      for (const k in m.bars) wallet.bars[k] += m.bars[k] * dt;
+      // best wave: chance that some run in dt reaches w
+      const runsL = m.L ? S.share * dt * 3600 / (m.L.secPerRun * TIME_SCALE) : 0, runsO = m.O ? (1 - S.share) * dt * 3600 / (m.O.secPerRun * TIME_SCALE) : 0;
+      let w = state.bestWave;
+      for (let wv = state.bestWave + 1; wv < 3000; wv++) {
+        const pl = m.L ? m.L.pReach(wv) : 0, po = m.O ? m.O.pReach(wv) : 0;
+        const miss = Math.pow(1 - pl, runsL) * Math.pow(1 - po, runsO);
+        if (1 - miss >= 0.5) w = wv; else break;
+      }
+      const oldBest = state.bestWave;
+      if (w > oldBest) {
+        const bosses = Math.floor(w / d.core.bossEvery) - Math.floor(oldBest / d.core.bossEvery);
+        state.bestWave = w;
+        if (bosses > 0) EP.assignBoonPicks(state, bosses * EP.runCfg(state).boonsPerBoss, null, ctxBase.boonRanking);
+        claimRewards();
+      }
+      // buddies level up
+      for (const b of d.snowflakes.buddies) if (state.buddies[b.id]) {
+        const ev = b.levelsOn === 'kills' ? m.killsPerH * dt : m.nodesPerH * dt;
+        state.buddies[b.id] = EP.buddyLevelAfter(b, state.buddies[b.id], ev);
+      }
+      timeline.push({ h: t, run: state.run, best: state.bestWave, front: +m.front.toFixed(1), coinsPerH: Math.round(m.coinsPerH), snowPerH: Math.round(m.snowPerH) });
+      t += dt;
+    }
+    if (reachedAt == null && state.run === goal.run && state.bestWave >= goal.wave) reachedAt = Math.min(t, maxH);
+    for (const b in state.buddies) state.buddies[b] = Math.floor(state.buddies[b]);
+    return { reached: reachedAt != null, etaH: reachedAt, hoursSimulated: t, truncated, gemsSpent, timeline, buys, events, corruptedAt, finalState: state, finalWallet: wallet };
+  };
+
+  // Gems (in gem bars x 15) still needed to max every gem bar upgrade in this run.
+  EP.gemsToMaxAll = function (state) {
+    let bars = 0;
+    for (const u of EP.data.gems.upgrades) bars += EP.costRange(u, EP.rankOf(state, u.id), EP.maxRank(u, state.run));
+    return { bars, gems: bars * EP.data.gems.gemsPerBar };
+  };
+  // Smallest number of gems to spend on gem bar upgrades (multiples of 15) that reaches the goal by the deadline.
+  // Gems you already hold (and gem bars x 15) are used first; the rest is assumed bought at the start.
+  // Returns { gems, extra } or { gems: null, cap } if even maxing every gem upgrade is not enough.
+  EP.minGems = function (input, budgetMs) {
+    const t0 = Date.now(), per = EP.data.gems.gemsPerBar;
+    const w = input.wallet || {}, have = (w.gems || 0) + ((w.bars && w.bars.gem) || 0) * per;
+    const S = Object.assign({}, input.settings, { gems: 'min' });
+    const run = cap => EP.forecast(Object.assign({}, input, { settings: S, gemCap: cap, extraGems: Math.max(0, cap - have), coarse: true, budgetMs: 2500 }));
+    const max = EP.gemsToMaxAll(input.state).gems;
+    if (max <= 0) return { gems: null, cap: 0 };
+    if (!run(max).reached) return { gems: null, cap: max };
+    let lo = 0, hi = max;
+    while (hi - lo > per * 4 && Date.now() - t0 < (budgetMs || 25000)) {
+      const mid = Math.round((lo + hi) / 2 / per) * per;
+      if (run(mid).reached) hi = mid; else lo = mid;
+    }
+    return { gems: hi, extra: Math.max(0, hi - have) };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

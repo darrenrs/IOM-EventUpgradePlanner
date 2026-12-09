@@ -1,0 +1,19 @@
+{
+ "_doc": "Per-event naming. Change this file when the event theme changes.",
+ "event": "Seasonal (Christmas)",
+ "currency": "Snowflakes",
+ "coins": "Event Coins",
+ "bars": {
+  "t1": "Bauble",
+  "t2": "Cookie",
+  "t3": "Gingerbread",
+  "t4": "Sleigh Bell",
+  "t5": "Holly",
+  "gem": "Gem"
+ },
+ "buddies": {
+  "jingle_bug": "Jingle Bug",
+  "coal_sprite": "Coal Sprite"
+ },
+ "boss": "Snow King"
+}
