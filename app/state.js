@@ -7,7 +7,7 @@
     return {
       v: 1, save: s,
       wallet: { coins: 0, snow: 0, gems: 0, ores: { t1: 0, t2: 0, t3: 0, t4: 0, t5: 0 }, bars: { t1: 0, t2: 0, t3: 0, t4: 0, t5: 0, gem: 0 } },
-      settings: { goal: 'normal100', goalPinned: false, liveHours: 4, checkInH: 6, gems: 'none', gemCustom: 0, catchByHand: true,
+      settings: { goal: 'normal100', goalPinned: false, liveHours: 4, checkInH: 6, gems: 'none', gemCustom: 0, catchByHand: true, tapNodes: true, snowOrder: 'value',
         look: { theme: 'event', textSize: 1, font: 'atkinson', contrast: false, cvd: false, motion: 'system', spacing: false } },
       ui: { tab: 'plan' }, setupDone: false
     };
@@ -27,6 +27,7 @@
     if (!['normal100', 'corrupt500', 'highest'].includes(S.settings.goal)) S.settings.goal = S.settings.goalRun === 'corrupted' ? 'corrupt500' : 'normal100';
     delete S.settings.goalRun; delete S.settings.goalWave;
     S.ui = Object.assign(d.ui, S.ui || {});
+    S.log = APP.cleanLog(S.log);
     // picks after the boon pool emptied are now worked out from the best wave; drop the old typed-in number (not the example's)
     if (!S.example && !S.boonAuto) { delete S.save.extraBoonPicks; S.boonAuto = true; }
     return S;
@@ -47,6 +48,42 @@
       l.href = 'https://fonts.googleapis.com/css2?family=Lexend:wght@400;700&display=swap'; document.head.appendChild(l);
     }
   };
+  // ---------- progress log: kept in this browser and only sent when the player shares their build.
+  // best: [time, 'n'|'c', wave] when the best wave or run changes. res: resource readings the player typed in.
+  // buys: [time, upgrade id, rank, currency, cost] for every Buy/Bought tap. Newest last; capped.
+  const LOG_CAP = { best: 50, res: 50, buys: 100 };
+  APP.cleanLog = L => { L = L && typeof L === 'object' ? L : {}; const o = {}; for (const k in LOG_CAP) o[k] = Array.isArray(L[k]) ? L[k].slice(-LOG_CAP[k]) : []; return o; };
+  const push = (S, k, e, mergeMs) => {
+    S.log = APP.cleanLog(S.log); const a = S.log[k], last = a[a.length - 1];
+    if (mergeMs && last && e[0] - last[0] < mergeMs) a[a.length - 1] = e; else a.push(e);   // edits a few minutes apart are one reading
+    if (a.length > LOG_CAP[k]) a.splice(0, a.length - LOG_CAP[k]);
+  };
+  APP.logBest = function (S, now) {
+    if (S.example) return;
+    const a = (S.log && S.log.best) || [], last = a[a.length - 1], run = S.save.run === 'corrupted' ? 'c' : 'n', w = Math.round(S.save.bestWave || 1);
+    if (last && last[1] === run && last[2] === w) return;
+    push(S, 'best', [now, run, w], 2 * 60e3);
+  };
+  APP.logRes = function (S, now) {
+    if (S.example) return;
+    const W = S.wallet, T = ['t1', 't2', 't3', 't4', 't5'];
+    push(S, 'res', [now, Math.round(W.coins || 0), Math.round(W.snow || 0), Math.round(W.gems || 0), T.map(t => Math.round((W.ores || {})[t] || 0)), T.concat('gem').map(t => Math.round((W.bars || {})[t] || 0))], 10 * 60e3);
+  };
+  APP.logBuy = function (S, now, id, rank, cur, cost) { if (!S.example) push(S, 'buys', [now, id, rank, cur, Math.round(cost || 0)]); };
+
+  // Free text from the Share tab: plain English text only, to match the form question's validation
+  //   ^[A-Za-z0-9.,!?'()%:/][A-Za-z0-9\s.,!?'()%:/+\-]{0,499}$
+  // (Google Forms would not take the any-language version). Accented letters lose their accents (é → e), other
+  // characters are dropped, so nothing like <>{}[]=;@`\$ or a link can be sent, and nothing at the start can be
+  // read as a spreadsheet formula. Google enforces the same rule on the form, even if someone skips the planner.
+  APP.NOTE_MAX = 500;
+  APP.cleanNote = function (t) {
+    t = String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '');
+    t = t.replace(/[^A-Za-z0-9 \n.,!?'()%:\/+\-]/g, '');
+    t = t.replace(/[a-z]+:\/\//gi, '').replace(/www\./gi, '').replace(/[ ]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n');
+    t = t.replace(/^[\s+\-]+/, '');
+    return t.slice(0, APP.NOTE_MAX);
+  };
   APP.store = function (S) { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
 
   // Share code: base64 of the JSON (save + wallet + settings).
@@ -57,8 +94,8 @@
   // Build-only code for the Share tab: the save, resources and the planning settings. No appearance or accessibility settings.
   APP.shareCode = function (S) {
     const st = S.settings;
-    const settings = { goal: st.goal, liveHours: st.liveHours, checkInH: st.checkInH, gems: st.gems, gemCustom: st.gemCustom || 0, catchByHand: st.catchByHand };
-    const json = JSON.stringify({ v: 1, save: S.save, wallet: S.wallet, settings });
+    const settings = { goal: st.goal, liveHours: st.liveHours, checkInH: st.checkInH, gems: st.gems, gemCustom: st.gemCustom || 0, catchByHand: st.catchByHand, tapNodes: st.tapNodes !== false, snowOrder: st.snowOrder || 'value' };
+    const json = JSON.stringify({ v: 1, save: S.save, wallet: S.wallet, settings, log: APP.cleanLog(S.log) });
     return 'EP2:' + btoa(unescape(encodeURIComponent(json)));
   };
   APP.importCode = function (code) {
@@ -88,7 +125,9 @@
     return {
       state: S.save, wallet: S.wallet, hoursLeft: APP.hoursLeft(S, now),
       goal: Object.assign({}, APP.goalSpec(S)),
-      settings: { share, checkInH: Math.max(0.5, +st.checkInH || 6), gems: st.gems, gemCustom: Math.max(0, +st.gemCustom || 0), manualCatch: st.catchByHand ? share : 0, snowOrder: 'passives' }
+      settings: { share, checkInH: Math.max(0.5, +st.checkInH || 6), gems: st.gems, gemCustom: Math.max(0, +st.gemCustom || 0), manualCatch: st.catchByHand ? share : 0,
+        manualMine: st.tapNodes !== false ? share * ((EP.data.refining && EP.data.refining.manualTap) || 0.5) : 0,   // taps on nodes Auto Mine skipped, live hours only
+        snowOrder: st.snowOrder === 'passives' ? 'passives' : 'value' }
     };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

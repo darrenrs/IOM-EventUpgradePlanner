@@ -324,7 +324,7 @@ em.best{background:#5fd6f0;box-shadow:0 0 0 1px #000}
 .fp>*{max-width:1240px;margin-left:auto;margin-right:auto}
 .fp .wallet{margin-top:12px}
 /* refinery layout */
-.refi{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.refi{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
 .refi>.held{grid-column:1/-1}
 .refi .panel{margin:0}
 .rr2{display:grid;gap:16px;align-content:start}
@@ -594,3 +594,44 @@ img.px{display:block;width:100%;height:100%;object-fit:contain;image-rendering:p
 .sin small{color:var(--mute);min-width:2.2em}
 .snav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--edge)}
 .snav .btn{min-height:44px;min-width:96px}
+/* help buttons and the guide */
+.hlp{display:inline-flex;align-items:center;justify-content:center;width:1.45em;height:1.45em;margin-left:.4em;padding:0;border:1.5px solid currentColor;border-radius:50%;background:transparent;color:var(--goldT);font:700 calc(13px*var(--fs,1))/1 var(--tf,inherit);vertical-align:.12em;cursor:pointer;position:relative;flex:none}
+.hlp::after{content:"";position:absolute;inset:-9px}   /* bigger touch target */
+.hlp:hover{background:color-mix(in srgb,var(--goldT) 18%,transparent)}
+.hlp:focus-visible{outline:3px solid var(--goldT);outline-offset:2px}
+h2 .hlp{font-size:calc(13px*var(--fs,1))}
+.guide{margin:0}
+.gitem{padding:10px 12px;margin:8px -12px 0;border:2px solid transparent;border-radius:10px;scroll-margin:90px}
+.gitem h3{margin:0 0 4px;font-size:calc(16px*var(--fs,1))}
+.gitem p{margin:4px 0}
+.gitem.on{border-color:var(--goldT);background:color-mix(in srgb,var(--goldT) 10%,transparent)}
+.gitem:focus{outline:none}
+/* one row of tabs on wide screens, however many there are */
+.tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.hnav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.hnav .btn{flex:1 1 0;min-width:0}
+/* Plan: same gap under Resources held as the other tabs */
+.held+.plan{margin-top:16px}
+/* Boons: list left, priority right on wide screens; priority first on phones */
+.bns .bprio{margin:0}
+.bns .bnl>.sec:first-child{margin-top:0}
+@media(max-width:899px){.bns .bprio{order:-1}}
+.gback{margin-top:10px}
+/* Keyboard focus: a clear two-tone ring on every control, so it shows on any button colour */
+:where(button,a,summary,select,input,textarea,[tabindex]):focus-visible{outline:3px solid var(--goldT);outline-offset:2px;box-shadow:0 0 0 6px color-mix(in srgb,var(--goldT) 30%,transparent)}
+:where(button,summary,a):focus-visible{position:relative;z-index:1}
+.btn:focus-visible,.tab:focus-visible,.node:focus-visible,.boon:focus-visible,.hlp:focus-visible{outline:3px solid var(--goldT);outline-offset:2px;box-shadow:0 0 0 6px color-mix(in srgb,var(--goldT) 30%,transparent)}
+summary:focus-visible{outline-offset:-3px;box-shadow:inset 0 0 0 6px color-mix(in srgb,var(--goldT) 30%,transparent)}
+.gitem:focus-visible{outline:none;box-shadow:none}
+/* Share tab: extra details */
+.rph{margin:14px 0 6px;font-size:calc(15px*var(--fs,1));color:var(--goldT)}
+.rpf .rpn,.rpf .rpb{grid-column:1/-1}
+.rpb{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.rpb legend{padding:0;margin-bottom:6px;font-size:calc(14px*var(--fs,1));color:var(--mute)}
+.chk{display:inline-flex!important;align-items:center;gap:8px;color:var(--ink)!important;min-height:44px;font-size:calc(16px*var(--fs,1))!important}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
+.rpn textarea{min-height:88px;resize:vertical}
+.rpx{margin-top:12px;border:2px solid var(--edge);border-radius:10px;padding:0 12px 12px;background:var(--well)}
+.rpx>summary{cursor:pointer;padding:12px 0 0;font-weight:700;min-height:44px;list-style-position:inside}
+.rpx:not([open]){padding-bottom:0}
+.rpx:not([open])>summary{padding-bottom:12px}
