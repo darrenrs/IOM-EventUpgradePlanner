@@ -136,6 +136,24 @@
   // normalRun:false (Blizzard, Coal Sprite) wait for the corrupted run.
   EP.snowPassivesMaxed = state => EP.data.snowflakes.passive.every(u => EP.rankOf(state, u.id) >= EP.maxRank(u, state.run));
   const snowRunOk = (state, def) => def.normalRun !== false || state.run === 'corrupted';
+  // Hours for one more rank of a passive to earn back its snowflake cost at the current snowflake income.
+  EP.passivePayback = function (state, u, manualCatch, st) {
+    const r = EP.rankOf(state, u.id); if (r >= EP.maxRank(u, state.run)) return Infinity;
+    st = st || EP.computeStats(state);
+    const a = EP.snowIncome(state, st, manualCatch).perHour;
+    const s2 = Object.assign({}, state, { snow: Object.assign({}, state.snow, { [u.id]: r + 1 }) });
+    const gain = EP.snowIncome(s2, st, manualCatch).perHour - a;
+    return gain > 0 ? EP.cost(u, r + 1) / gain : Infinity;
+  };
+  // Passives-first with a payback limit: a passive rank counts as done once it would take longer than
+  // snowCut x hours left in the event to earn back its cost (default: a quarter of the time left;
+  // tested against 0.5, 1 and no limit on 7 builds: as high at event end, and W500 up to 1.5 days sooner).
+  function slowPassives(state, settings) {
+    const out = {}; if (!settings || settings._hoursLeft == null) return out;
+    const lim = settings._hoursLeft * (settings.snowCut != null ? settings.snowCut : 0.25), st = EP.computeStats(state);
+    for (const u of EP.data.snowflakes.passive) if (EP.passivePayback(state, u, settings.manualCatch || 0, st) > lim) out[u.id] = 1;
+    return out;
+  }
   function snowGate(state) {
     const sf = EP.data.snowflakes, steps = [];
     sf.active.concat(sf.buddies).forEach(u => { if (snowRunOk(state, u) && EP.rankOf(state, u.id) < 1) steps.push({ id: u.id, to: 1 }); });
@@ -145,7 +163,9 @@
   // withGated: also return event upgrades still waiting on the passives (marked gated), used only to price snowflakes.
   EP.candidates = function (state, settings, withGated) {
     const out = [];
-    const passivesMaxed = (settings && settings.snowOrder === 'value') || EP.snowPassivesMaxed(state);   // 'value': no passives-first rule
+    const byValue = !settings || settings.snowOrder !== 'passives';   // 'value' (default): everything by value, no passives-first rule
+    const slow = byValue ? {} : slowPassives(state, settings);
+    const passivesMaxed = byValue || EP.data.snowflakes.passive.every(u => slow[u.id] || EP.rankOf(state, u.id) >= EP.maxRank(u, state.run));
     for (const id in EP.items) {
       const it = EP.items[id];
       if (it.kind === 'boon') continue;
@@ -153,6 +173,7 @@
       if ((it.kind === 'snowActive' || it.kind === 'buddy') && !snowRunOk(state, it.def)) continue;
       const gated = it.kind === 'snowEvent' && !passivesMaxed;
       if (gated && !withGated) continue;
+      if (slow[id]) continue;   // passive that would no longer pay back in time
       const max = EP.itemMax(state, id), r = EP.rankOf(state, id);
       if (r >= max) continue;
       let pre = prereqs(state, id); if (!pre) continue;
@@ -209,7 +230,7 @@
     const front = mix(x => x.expEnd);
     const coinsPerH = mix(x => x.coinsPerSec) * 3600 / TIME_SCALE;
     const killsPerH = mix(x => x.killsPerRun / Math.max(1, x.secPerRun)) * 3600 / TIME_SCALE;
-    const ore = EP.oreIncome(st, best, false);
+    const ore = EP.oreIncome(st, best, false, ctx.manualMine || 0);
     const bars = {};
     const tiers = EP.unlockedTiers(state.run, best);
     tiers.forEach(t => {
@@ -266,7 +287,7 @@
   // Value every candidate. Returns { base, list: [{...cand, dFront, dIncome, value, score}], lambda, byCur }
   EP.rankCandidates = function (state, ctx, settings, cache) {
     const base = EP.evalState(state, ctx);
-    const cands = EP.candidates(state, settings, true);   // gated event upgrades still set what a snowflake is worth
+    const cands = EP.candidates(state, Object.assign({}, settings, { _hoursLeft: ctx.hoursLeft }), true);   // gated event upgrades still set what a snowflake is worth
     const boonRank = ctx.boonRanking || null;
     const evals = cands.map(c => {
       const key = c.steps.map(s => s.id + ':' + s.to).join(',');
@@ -342,7 +363,7 @@
     const useGems = S.gems !== 'none' || input.extraGems > 0;
     const settings = Object.assign({}, S, { _allowGems: useGems });
     if (!useGems) settings.gems = 'none';
-    const ctxBase = { share: S.share, checkInH: S.checkInH, bins: coarse ? 40 : 56, manualCatch: S.manualCatch, carryAC: goal.run === 'corrupted' };
+    const ctxBase = { share: S.share, checkInH: S.checkInH, bins: coarse ? 40 : 56, manualCatch: S.manualCatch, manualMine: S.manualMine || 0, carryAC: goal.run === 'corrupted' };
     const timeline = [], buys = [], events = [];
     let t = 0, reachedAt = null, lastRank = -1e9, ranked = null, corruptedAt = null, cache = {};
     const maxH = input.hoursLeft;
@@ -366,7 +387,7 @@
       }
       const dt = coarse ? (t < 24 ? 2 : 6) : (t < 12 ? 0.5 : t < 48 ? 1 : t < 120 ? 3 : 6);
       const horizonH = Math.max(1, Math.min(24, maxH - t));
-      const ctx = Object.assign({}, ctxBase, { horizonH });
+      const ctx = Object.assign({}, ctxBase, { horizonH, hoursLeft: maxH - t });
       // re-rank: often early, less later
       const rerankEvery = coarse ? (t < 96 ? 12 : 48) : (t < 24 ? 4 : t < 96 ? 18 : 72);
       ctx.bins = t < 48 && !coarse ? ctxBase.bins : 40;
@@ -388,7 +409,7 @@
         let guard = 0;
         while (guard++ < 200) {
           // refresh costs/validity of cached ranking for this currency; value per rank kept from last ranking
-          const fresh = EP.candidates(state, settings).filter(c => c.cur === cur);
+          const fresh = EP.candidates(state, cur === 'snow' ? Object.assign({}, settings, { _hoursLeft: maxH - t }) : settings).filter(c => c.cur === cur);
           if (!fresh.length) break;
           const valueOf = id => { const x = ranked.list.find(r => r.id === id); return x ? x.value : 0; };
           fresh.forEach(c => { c.value = valueOf(c.id); c.score = c.cost ? c.value / c.cost : 0; });

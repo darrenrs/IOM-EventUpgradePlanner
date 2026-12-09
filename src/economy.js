@@ -6,8 +6,9 @@
     return EP.data.refining.tiers.filter(t => t.nodeHp && (!t.corruptOnly || run === 'corrupted') && bestWave >= t.unlockWave);
   };
 
-  // Passive ore income per tier (auto-mined nodes only; taps not counted).
-  EP.oreIncome = function (st, bestWave, offline) {
+  // Ore income per tier. Auto Mine rolls once per spawned node; manualShare is the share of the other nodes the
+  // player taps (averaged over the day, so live share x tapped share; 0 = auto-mined nodes only).
+  EP.oreIncome = function (st, bestWave, offline, manualShare) {
     const p = st.player, spd = st.eventSpeed, d = EP.data.refining;
     const tiers = EP.unlockedTiers(st.run, bestWave);
     const wSum = tiers.reduce((a, t) => a + (d.tierWeights[t.id] || 0), 0);
@@ -16,7 +17,7 @@
     const auto = p.autoMine / 100;
     // Share of spawned nodes that end up mined (see refining.json autoMine).
     const rule = d.autoMine ? d.autoMine[offline ? 'offline' : 'live'] : 'atSpawn';
-    const minedShare = rule === 'allMined' ? 1 : auto;
+    const minedShare = rule === 'allMined' ? 1 : auto + (1 - auto) * Math.max(0, Math.min(1, manualShare || 0));
     const out = {}; let occupied = 0;
     tiers.forEach(t => {
       const share = (d.tierWeights[t.id] || 0) / wSum;
