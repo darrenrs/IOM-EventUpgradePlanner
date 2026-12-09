@@ -9,7 +9,7 @@
       wallet: { coins: 0, snow: 0, gems: 0, ores: { t1: 0, t2: 0, t3: 0, t4: 0, t5: 0 }, bars: { t1: 0, t2: 0, t3: 0, t4: 0, t5: 0, gem: 0 } },
       settings: { goal: 'normal100', goalPinned: false, liveHours: 4, checkInH: 6, gems: 'none', gemCustom: 0, catchByHand: true,
         look: { theme: 'event', textSize: 1, font: 'atkinson', contrast: false, cvd: false, motion: 'system', spacing: false } },
-      ui: { tab: 'plan' }
+      ui: { tab: 'plan' }, setupDone: false
     };
   };
   APP.load = function () {
@@ -17,6 +17,7 @@
     try { const raw = localStorage.getItem(KEY); if (raw) S = JSON.parse(raw); } catch (e) { S = null; }
     const d = APP.defaults();
     if (!S || S.v !== 1) return d;
+    if (S.setupDone == null) S.setupDone = true;   // saves from before the first-time setup existed are already set up
     S.save = Object.assign(EP.emptyState(S.save && S.save.run || 'normal'), S.save || {});
     S.wallet = Object.assign(d.wallet, S.wallet || {}); S.wallet.bars = Object.assign(d.wallet.bars, (S.wallet && S.wallet.bars) || {}); S.wallet.ores = Object.assign(d.wallet.ores, (S.wallet && S.wallet.ores) || {});
     S.settings = Object.assign(d.settings, S.settings || {});
