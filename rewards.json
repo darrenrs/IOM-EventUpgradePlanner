@@ -1,0 +1,111 @@
+{
+ "_doc": "Rewards claimable on reaching the wave. Only gems feed calculations.",
+ "normal": [
+  {
+   "wave": 5,
+   "gems": 100
+  },
+  {
+   "wave": 10,
+   "gems": 0
+  },
+  {
+   "wave": 15,
+   "gems": 150
+  },
+  {
+   "wave": 20,
+   "gems": 0
+  },
+  {
+   "wave": 25,
+   "gems": 0
+  },
+  {
+   "wave": 30,
+   "gems": 200
+  },
+  {
+   "wave": 35,
+   "gems": 0
+  },
+  {
+   "wave": 40,
+   "gems": 0
+  },
+  {
+   "wave": 45,
+   "gems": 250
+  },
+  {
+   "wave": 50,
+   "gems": 0
+  },
+  {
+   "wave": 60,
+   "gems": 0
+  },
+  {
+   "wave": 70,
+   "gems": 300
+  },
+  {
+   "wave": 80,
+   "gems": 0
+  },
+  {
+   "wave": 90,
+   "gems": 350
+  },
+  {
+   "wave": 100,
+   "gems": 0
+  }
+ ],
+ "corrupted": [
+  {
+   "wave": 50,
+   "gems": 0
+  },
+  {
+   "wave": 75,
+   "gems": 400
+  },
+  {
+   "wave": 100,
+   "gems": 0
+  },
+  {
+   "wave": 150,
+   "gems": 800
+  },
+  {
+   "wave": 200,
+   "gems": 0
+  },
+  {
+   "wave": 250,
+   "gems": 0
+  },
+  {
+   "wave": 300,
+   "gems": 0
+  },
+  {
+   "wave": 400,
+   "gems": 2500
+  },
+  {
+   "wave": 500,
+   "gems": 0
+  }
+ ],
+ "notes": {
+  "normal_50": "Seasonal Miner Skin + Seasonal Lootbug Skin",
+  "normal_100": "Seasonal Bag Skin; unlocks Corruption"
+ },
+ "defaultGoal": {
+  "run": "normal",
+  "wave": 100
+ }
+}

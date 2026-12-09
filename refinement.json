@@ -1,0 +1,46 @@
+{
+  "_doc": "Bar upgrades per tier, in in-game order. Each needs 1 rank of the one before it. cost(r) = round(base * growth^(r-1)). max = [normal, corrupted]; 0 means not available. corrupted per-rank effect in effectsCorrupt when it differs.",
+  "growth": 1.4,
+  "tiers": {
+    "t1": [
+      { "id": "t1_tap",    "name": "Resource Tap Damage", "base": 2,  "max": [10, 10], "effects": { "tap": 1 }, "effectsCorrupt": { "tap": 2 } },
+      { "id": "t1_auto",   "name": "Resource Auto Mine Chance +1%", "base": 4, "max": [12, 18], "effects": { "autoMine": 1 } },
+      { "id": "t1_atk",    "name": "Attack Damage +1", "base": 3, "max": [15, 20], "effects": { "atk": 1 } },
+      { "id": "t1_hp",     "name": "Max Health +4", "base": 2, "max": [15, 20], "effects": { "maxHp": 4 } },
+      { "id": "t1_craft",  "name": "Unlock Auto Bauble Bar Refining", "cost": [10], "max": [1, 1], "effects": {}, "autoCraft": "t1" },
+      { "id": "t1_armor",  "name": "Armor +1", "base": 10, "max": [0, 15], "effects": { "armor": 1 } }
+    ],
+    "t2": [
+      { "id": "t2_atk",    "name": "Attack Damage +2", "base": 2, "max": [10, 15], "effects": { "atk": 2 } },
+      { "id": "t2_refine", "name": "Refining Speed +10%", "base": 3, "max": [10, 10], "effects": { "refinePct": 10 } },
+      { "id": "t2_crit",   "name": "Crit Chance +1%", "base": 3, "max": [15, 15], "effects": { "critCh": 1 } },
+      { "id": "t2_coin",   "name": "Coin Income +7%", "base": 5, "max": [5, 15], "effects": { "coinPct": 7 } },
+      { "id": "t2_craft",  "name": "Unlock Auto Cookie Bar Refining", "cost": [10], "max": [1, 1], "effects": {}, "autoCraft": "t2" },
+      { "id": "t2_hp",     "name": "Max Health +6", "base": 12, "max": [0, 8], "effects": { "maxHp": 6 } }
+    ],
+    "t3": [
+      { "id": "t3_field",  "name": "Max Resources On Field +1", "base": 3, "max": [6, 6], "effects": { "maxField": 1 } },
+      { "id": "t3_golden", "name": "Golden Resource Chance +0.5%", "base": 3, "max": [10, 10], "effects": { "golden": 0.5 } },
+      { "id": "t3_critdmg","name": "Crit Damage +0.05x", "base": 4, "max": [15, 20], "effects": { "critDmg": 0.05 } },
+      { "id": "t3_spawn",  "name": "Resource Spawn Time -0.4s", "base": 7, "max": [5, 5], "effects": { "spawnFlat": -0.4 } },
+      { "id": "t3_craft",  "name": "Unlock Auto Gingerbread Refining", "cost": [10], "max": [1, 1], "effects": {}, "autoCraft": "t3" },
+      { "id": "t3_enatk",  "name": "Enemy Attack Damage -1", "base": 15, "max": [0, 10], "effects": { "enemyAtk": -1 } }
+    ],
+    "t4": [
+      { "id": "t4_coin",   "name": "Coin Income +10%", "base": 3, "max": [10, 10], "effects": { "coinPct": 10 } },
+      { "id": "t4_armor",  "name": "Armor +1", "base": 4, "max": [10, 15], "effects": { "armor": 1 } },
+      { "id": "t4_regen",  "name": "Health Regen +0.4/s", "base": 8, "max": [5, 15], "effects": { "regen": 0.4 } },
+      { "id": "t4_speed",  "name": "Attack Time -0.02s", "base": 6, "max": [8, 8], "effects": { "atkTime": -0.02 } },
+      { "id": "t4_craft",  "name": "Unlock Auto Sleigh Bell Refining", "cost": [10], "max": [1, 1], "effects": {}, "autoCraft": "t4" },
+      { "id": "t4_dodge",  "name": "Dodge Chance +0.5%", "base": 8, "max": [0, 15], "effects": { "dodge": 0.5 } }
+    ],
+    "t5": [
+      { "id": "t5_atk",    "name": "Attack Damage +3", "base": 5, "max": [0, 15], "effects": { "atk": 3 } },
+      { "id": "t5_hp",     "name": "Max Health +8", "base": 6, "max": [0, 12], "effects": { "maxHp": 8 } },
+      { "id": "t5_tap",    "name": "Resource Tap Damage +4", "base": 4, "max": [0, 10], "effects": { "tap": 4 } },
+      { "id": "t5_coin",   "name": "Coin Income 1.05x", "base": 10, "max": [0, 10], "effects": { "coinMultPool": 0.05 } },
+      { "id": "t5_hpx",    "name": "Max Health 1.05x", "base": 15, "max": [0, 5], "effects": { "hpMultPool": 0.05 } },
+      { "id": "t5_craft",  "name": "Unlock Auto Holly Bar Refining", "cost": [10], "max": [0, 1], "effects": {}, "autoCraft": "t5" }
+    ]
+  }
+}
