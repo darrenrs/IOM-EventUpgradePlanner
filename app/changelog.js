@@ -13,11 +13,11 @@
         'Refinery: locked upgrades shown clearly, a crafting helper for ore and gems on hand, and when to switch off auto gem refining.',
         'Training tree with a node editor, automatic path filling and warnings when a node falls below its unlock requirement.',
         'Snowflakes: passive upgrades first, pets planned where they pay off, and Auto Catch valued for carrying over into the corrupted run.',
-        'Boon Priority, with how many of each boon are left in the pool.',
+        'Boon priority weights based on your current boons and how many of each boon are left in the pool.',
         'Gems: don\'t spend, minimum for your goal, every gem upgrade, or a custom limit.',
         'Themes (Event, Light, Dark) and accessibility options: text size, readable fonts, high contrast, colour-blind palettes, reduced motion and extra spacing.',
-        'Save codes to move your planner between devices, and an optional way to share your build with the developer.',
-        'Game sprites throughout.'
+        'Save codes to move your planner between devices',
+        'Builds can be shared with the developer to help improve the simulation models.',
       ]
     }
   ];
