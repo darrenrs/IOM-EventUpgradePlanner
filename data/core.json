@@ -36,7 +36,7 @@
   "autoMine": 20,
   "startingBoons": 5,
   "boonsPerBoss": 2,
-  "boonsPerGemRank": 2
+  "boonsPerGemRank": 1
  },
  "normal": {
   "eventSpeed": 1.0,
