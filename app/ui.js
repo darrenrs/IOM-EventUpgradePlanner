@@ -1077,7 +1077,10 @@
       '<p>The sprites in this planner are taken from the game and belong to Checkbox Entertainment. They are used here with credit, to make the planner match what you see in game.</p>' +
       '<p class="small dim">Event Planner version ' + esc(APP.VERSION || '') + '. This is an unofficial fan-made planner. It is not made, endorsed or supported by Checkbox Entertainment.</p></div>' +
       '<div class="panel"><h2>About the numbers</h2><p>Every upgrade value, cost and plan here is a best-guess estimate based on data players have gathered since the new event structure started.</p>' +
-      '<p>As the event goes on and new data is found, the planner will be updated to match.</p></div></div>' +
+      '<p>As the event goes on and new data is found, the planner will be updated to match.</p></div>' +
+      '<div class="panel"><h2>Sources</h2><p>Some upgrade data comes from the <a href="https://shminer.miraheze.org/" target="_blank" rel="noopener">Idle Obelisk Miner Wiki</a> by its contributors, licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> (<a href="https://shminer.miraheze.org/wiki/Project:Copyrights" target="_blank" rel="noopener">wiki copyright page</a>).</p>' +
+      '<p class="small">Changes: values were reformatted into the planner\'s data and checked against players\' own measurements. Data taken from the wiki is shared under the same licence, and the planner is free and non-commercial. The wiki and its contributors do not endorse this planner.</p>' +
+      '<p class="small dim">Other numbers come from players\' own measurements and shared builds.</p></div></div>' +
       '<div><div class="panel"><h2>Contact</h2><p>Questions, corrections or new data? Message me on Discord:</p>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:calc(20px*var(--fs,1))">_lite</b><button class="btn sec2" data-act="copyDiscord">Copy Discord name</button></div>' +
       '<p class="small dim" style="margin-top:10px">You can also share your build from the Share tab to help improve the estimates.</p></div></div></div>';
@@ -1338,6 +1341,8 @@
     if (act === 'setFly') { openSettingsFly(); return; }
     if (act === 'prioBuy') {   // one rank from a priority list; the planner waits until the set of 10 is done
       const rank = +b.dataset.rank, cur = b.dataset.cur, it = EP.items[id]; if (!it) return;
+      // a list that hasn't refreshed yet can still show a rank you just bought elsewhere: never charge for it twice
+      if (EP.rankOf(S.save, id) >= (it.kind === 'buddy' ? 1 : rank)) { toast('You already have ' + esc(it.def.name) + (it.kind === 'buddy' ? '' : ' ' + rank) + '.'); render(); return; }
       snapshot();
       if (setRank(id, Math.max(EP.rankOf(S.save, id), it.kind === 'buddy' ? 1 : rank)) === false) return;
       walletSet(cur, (walletGet(cur) || 0) - EP.itemCost(id, rank)); S.example = false; APP.logBuy(S, Date.now(), id, rank, cur, EP.itemCost(id, rank));
@@ -1377,6 +1382,7 @@
     if (act === 'boonInc' || act === 'boonDec') { setRank(id, (S.save.boons[id] || 0) + (act === 'boonInc' ? 1 : -1)); changed(); return; }
     if (act === 'bought') {
       const r = res('rank'), cur = b.dataset.cur, x = r && (r.byCur[cur] || []).find(y => y.id === id); if (!x) return;
+      if (x.steps.every(st => EP.items[st.id].kind === 'buddy' ? EP.rankOf(S.save, st.id) >= 1 : EP.rankOf(S.save, st.id) >= st.to)) { toast('You already have ' + esc(x.name) + ' ' + x.rank + '.'); render(); return; }
       snapshot();
       x.steps.forEach(s => { if (EP.items[s.id].kind === 'buddy') EP.setRank(S.save, s.id, 1); else if (EP.rankOf(S.save, s.id) < s.to) EP.setRank(S.save, s.id, s.to); });
       walletSet(cur, (walletGet(cur) || 0) - x.cost); S.example = false; APP.logBuy(S, Date.now(), id, x.rank, cur, x.cost);
