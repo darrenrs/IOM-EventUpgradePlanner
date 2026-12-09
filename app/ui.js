@@ -999,7 +999,9 @@
       '<textarea id="code" aria-label="Share code" readonly>' + esc(APP.exportCode(S)) + '</textarea><div class="act" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-act="copy">Copy code</button></div>' +
       '<label class="small mute" for="imp" style="display:block;margin-top:12px">Paste a code to load it</label><textarea id="imp" aria-label="Paste code"></textarea>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-act="import">Import Build</button><button class="btn sec2" data-act="example">Load example save</button></div></div>' +
-      '<div class="panel"><h2>Start fresh</h2><p class="small" style="margin-top:0">Clears your ranks, resources and progress in this browser. Settings and appearance stay.</p>' +
+      '<div class="panel"><h2>Set up step by step</h2><p class="small" style="margin-top:0">Go through the first-time setup again to update everything at once. Your current ranks are kept as the starting point.</p>' +
+      '<button class="btn sec2" data-act="runSetup">Open setup</button></div>' +
+      '<div class="panel"><h2>Start fresh</h2><p class="small" style="margin-top:0">Clears your ranks, resources and progress in this browser and opens the setup. Settings and appearance stay.</p>' +
       '<button class="btn red" data-act="reset">' + (renderSettings.armed ? 'Tap again to clear' : 'Start fresh') + '</button></div></div></div>';
   }
   function renderChanges() {
@@ -1066,6 +1068,80 @@
       shareRows(obj).map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join('') + '</tbody></table></div>' +
       '<details style="margin-top:10px"><summary>Show the build code (' + int(code.length) + ' characters)</summary><textarea readonly aria-label="Build code" style="margin-top:8px">' + esc(code) + '</textarea></details></div></div></div>';
   }
+  // ---------- first-time setup: one guided pass over everything the planner needs, instead of visiting every tab
+  const SETUP_STEPS = ['welcome', 'event', 'resources', 'refinery', 'training', 'snow', 'boons', 'done'];
+  const SETUP_TITLES = { welcome: 'Welcome', event: 'Your event', resources: 'Resources', refinery: 'Refinery', training: 'Training tree', snow: 'Snowflakes and pets', boons: 'Boons', done: 'All set' };
+  // A compact block of rank inputs for one section, with Max all / Clear for the whole section.
+  function setupGrid(key, title, icon, items, note, noMax) {
+    const run = S.save.run;
+    const rows = items.map(u => {
+      const it = EP.items[u.id], isBuddy = it.kind === 'buddy', max = isBuddy ? u.max : EP.maxRank(u, run), r = Math.floor(EP.rankOf(S.save, u.id));
+      return '<label class="si" for="su-' + u.id + '"><i>' + APP.iconFor(u.id) + '</i><span>' + esc(u.name) + '</span>' +
+        '<span class="sin"><input id="su-' + u.id + '" type="number" inputmode="numeric" min="0" max="' + max + '" data-rank="' + u.id + '" value="' + r + '"><small>/' + max + '</small></span></label>';
+    }).join('');
+    return '<div class="ssec"><div class="ssh"><i>' + icon + '</i><b>' + esc(title) + '</b><span class="ssb">' + (noMax ? '' : '<button class="btn sec2" data-act="setupMax" data-sec="' + key + '">Max all</button>') + '<button class="btn sec2" data-act="setupClear" data-sec="' + key + '">Clear</button></span></div>' +
+      (note ? '<p class="note" style="margin:0 0 6px">' + note + '</p>' : '') + '<div class="sgrid">' + rows + '</div></div>';
+  }
+  // The items each setup section covers, for the current run and best wave.
+  function setupSections() {
+    const d = EP.data, run = S.save.run, best = Math.max(1, S.save.bestWave || 1), show = u => EP.maxRank(u, run) > 0, tr = d.training, sf = d.snowflakes;
+    const sec = {};
+    sec.gem = { title: 'Gem Bar Upgrades', icon: APP.curIcon('gemBars'), items: d.gems.upgrades.filter(show), note: 'Kept through corruption.' };
+    d.refining.tiers.filter(t => t.nodeHp && (!t.corruptOnly || run === 'corrupted') && best >= t.unlockWave)
+      .forEach(t => { sec[t.id] = { title: t.bar + ' Bar Upgrades', icon: APP.curIcon(t.id), items: (d.refinement.tiers[t.id] || []).filter(show) }; });
+    Object.keys(tr.rowWaves).map(Number).filter(row => best >= tr.rowWaves[row] && (run === 'corrupted' || !tr.corruptRows.includes(row))).forEach(row => {
+      const items = tr.nodes.filter(n => n.row === row); if (!items.length) return;
+      const grp = tr.choiceGroups.filter(g => g.some(id => items.some(n => n.id === id)));
+      sec['row' + row] = { title: 'Row ' + row, icon: APP.icon('training'), items, noMax: grp.length > 0, note: grp.length ? 'Pick one of each pair: ' + grp.map(g => g.map(id => EP.items[id].def.name).join(' or ')).join('; ') + '.' : '' };
+    });
+    sec.s_passive = { title: 'Snowflake Upgrades', icon: APP.icon('snow'), items: sf.passive, note: 'Auto Catch is kept through corruption.' };
+    sec.s_active = { title: 'Active', icon: APP.icon('ball'), items: sf.active };
+    sec.s_event = { title: 'Event Upgrades', icon: APP.icon('swordUp'), items: sf.event.filter(show) };
+    sec.s_pets = { title: 'Pets', icon: APP.icon('bell'), items: sf.buddies, note: 'Enter the level you see in game (0 if you haven\'t bought it).' };
+    sec.boons = { title: 'Boons', icon: APP.icon('boonChest'), items: d.boons.boons, note: 'Enter the level of each boon you hold.' };
+    return sec;
+  }
+  function renderSetup() {
+    const steps = SETUP_STEPS, i = Math.max(0, Math.min(steps.length - 1, S.ui.setupStep || 0)), step = steps[i], st = S.settings, sec = setupSections();
+    const grids = keys => keys.filter(k => sec[k]).map(k => setupGrid(k, sec[k].title, sec[k].icon, sec[k].items, sec[k].note, sec[k].noMax)).join('');
+    let body = '';
+    if (step === 'welcome') {
+      body = '<p>Answer a few quick questions and copy your ranks from the game, all on one page per section. It takes a few minutes, and you can change anything later on the other tabs.</p>' +
+        '<div class="swel"><button class="btn" data-act="setupNext" style="min-height:48px">Set up my build</button>' +
+        '<button class="btn sec2" data-act="setupImport">I have a build code</button>' +
+        '<button class="btn sec2" data-act="setupSkip">Skip: start with nothing bought</button></div>' +
+        (S.ui.setupImp ? '<div class="form" style="margin-top:12px"><label for="su-imp">Paste your build code<textarea id="su-imp" aria-label="Build code"></textarea></label></div><button class="btn" data-act="setupImportGo" style="margin-top:8px">Import Build</button>' : '');
+    } else if (step === 'event') {
+      body = '<div class="form two"><label for="su-run">Run Type<select id="su-run" data-save="run"><option value="normal"' + (S.save.run === 'normal' ? ' selected' : '') + '>Normal</option><option value="corrupted"' + (S.save.run === 'corrupted' ? ' selected' : '') + '>Corrupted</option></select></label>' +
+        '<label for="su-best">Best Wave<input id="su-best" type="number" min="1" data-save="bestWave" value="' + (S.save.bestWave || 1) + '"></label></div>' +
+        '<div class="form" style="margin-top:10px"><label for="su-goal">Event Goal<select id="su-goal" data-goal="1">' + (S.save.run === 'normal' ? ['normal100'] : []).concat(['corrupt500', 'highest']).map(k => '<option value="' + k + '"' + (st.goal === k ? ' selected' : '') + '>' + esc(APP.GOALS[k].label) + '</option>').join('') + '</select></label>' +
+        '<label for="su-live">Hours played live per day<input id="su-live" type="number" min="0" max="24" step="0.5" data-s="liveHours" value="' + st.liveHours + '"></label>' +
+        '<label for="su-chk">Hours between check-ins<input id="su-chk" type="number" min="0.5" step="0.5" data-s="checkInH" value="' + st.checkInH + '"></label>' +
+        gemSelect('su-gem') + (st.gems === 'custom' ? '<label for="su-gemc">Max gems to spend<input id="su-gemc" type="number" min="0" step="15" data-s="gemCustom" value="' + int(+st.gemCustom || 0) + '"></label>' : '') +
+        '<label for="su-catch">Catch snowflakes by hand while live<select id="su-catch" data-s="catchByHand"><option value="1"' + (st.catchByHand ? ' selected' : '') + '>Yes</option><option value="0"' + (!st.catchByHand ? ' selected' : '') + '>No, Auto Catch only</option></select></label></div>' +
+        '<p class="note">Your best wave decides which refinery tiers and training rows appear in the next steps.</p>';
+    } else if (step === 'resources') {
+      body = '<p class="small" style="margin-top:0">Type what the game shows right now.</p>' + resInputs(ALL_KEYS());
+    } else if (step === 'refinery') {
+      body = grids(['gem', 't1', 't2', 't3', 't4', 't5']) + '<p class="note">More tiers appear as your best wave goes up.</p>';
+    } else if (step === 'training') {
+      body = grids(Object.keys(sec).filter(k => /^row/.test(k))) + '<p class="note">More rows appear as your best wave goes up.</p>';
+    } else if (step === 'snow') {
+      body = grids(['s_passive', 's_active', 's_event', 's_pets']);
+    } else if (step === 'boons') {
+      body = grids(['boons']);
+    } else {
+      const bad = treeBad();
+      body = '<p>Your build is set. The planner is working out your forecast and Upgrade Priority now.</p>' +
+        (bad.length ? '<div class="callout bad2"><b>Check your training tree</b><p>' + esc(badSummary(bad)) + '. You can fix it on the Training tab.</p></div>' : '') +
+        '<p class="small dim">You can run this setup again from Settings at any time.</p>' +
+        '<button class="btn" data-act="setupFinish" style="min-height:48px;width:100%">Go to my plan</button>';
+    }
+    const dots = steps.map((s, k) => '<span class="sdot' + (k === i ? ' on' : k < i ? ' done' : '') + '" title="' + esc(SETUP_TITLES[s]) + '"></span>').join('');
+    const nav = step === 'welcome' || step === 'done' ? '' :
+      '<div class="snav"><button class="btn sec2" data-act="setupBack">Back</button><span class="small dim">Step ' + i + ' of ' + (steps.length - 2) + '</span><button class="btn" data-act="setupNext">Next</button></div>';
+    main.innerHTML = '<div class="setup"><div class="panel"><div class="shh"><h2>' + (step === 'welcome' ? 'Set up your planner' : esc(SETUP_TITLES[step])) + '</h2><span class="sdots">' + dots + '</span></div>' + body + nav + '</div></div>';
+  }
   // ---------- render with focus kept
   function render() {
     const a = document.activeElement, fid = a && a.id, sel = a && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null;
@@ -1073,7 +1149,8 @@
     APP.applyLook(S);
     renderTabs(); renderChips();
     const t = S.ui.tab;
-    ({ plan: renderPlan, fight: renderFight, refinery: renderRefinery, training: renderTraining, snow: renderSnow, boons: renderBoons, settings: renderSettings, share: renderShare, changes: renderChanges, credits: renderCredits }[t] || renderPlan)();
+    if (!S.setupDone) document.documentElement.dataset.setup = '1'; else delete document.documentElement.dataset.setup;
+    (!S.setupDone ? renderSetup : { plan: renderPlan, fight: renderFight, refinery: renderRefinery, training: renderTraining, snow: renderSnow, boons: renderBoons, settings: renderSettings, share: renderShare, changes: renderChanges, credits: renderCredits }[t] || renderPlan)();
     refreshNodeFly();
     if (fid && !flyNode) { const el = document.getElementById(fid); if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { } } }
   }
@@ -1146,6 +1223,25 @@
       S.settings.goal = 'corrupt500'; S.settings.goalPinned = false; S.ui.autoNote = '';
       toast('Reset to the corrupted run. Add your starting boons on the Boons tab.', true); changed(); return;
     }
+    if (act && act.startsWith('setup')) {
+      const n = SETUP_STEPS.length, go = k => { S.ui.setupStep = Math.max(0, Math.min(n - 1, k)); S.ui.setupImp = false; APP.store(S); render(); window.scrollTo(0, 0); };
+      const sec = setupSections()[b.dataset.sec];
+      if (act === 'setupNext') return go((S.ui.setupStep || 0) + 1);
+      if (act === 'setupBack') return go((S.ui.setupStep || 0) - 1);
+      if (act === 'setupImport') { S.ui.setupImp = true; render(); const t = document.getElementById('su-imp'); if (t) t.focus(); return; }
+      if (act === 'setupImportGo') {
+        try { const o = APP.importCode(document.getElementById('su-imp').value); S.save = Object.assign(EP.emptyState(o.save.run), o.save); S.wallet = Object.assign(APP.defaults().wallet, o.wallet || {}); S.settings = Object.assign(APP.defaults().settings, o.settings || {}, { look: (o.settings && o.settings.look) || S.settings.look }); S.example = false; }
+        catch (e) { toast('That code could not be read.'); return; }
+        S.setupDone = true; S.ui.tab = 'plan'; toast('Build imported.', true); changed(); window.scrollTo(0, 0); return;
+      }
+      if (act === 'setupSkip' || act === 'setupFinish') { S.setupDone = true; S.ui.tab = 'plan'; S.ui.setupStep = 0; changed(); window.scrollTo(0, 0); return; }
+      if ((act === 'setupMax' || act === 'setupClear') && sec && !(act === 'setupMax' && sec.noMax)) {
+        sec.items.forEach(u => { const it = EP.items[u.id], max = it.kind === 'buddy' ? u.max : EP.maxRank(u, S.save.run); EP.setRank(S.save, u.id, act === 'setupMax' ? max : 0); });
+        S.example = false; changed(); return;
+      }
+      return;
+    }
+    if (act === 'runSetup') { S.setupDone = false; S.ui.setupStep = 1; APP.store(S); render(); window.scrollTo(0, 0); return; }
     if (act === 'goPlaystyle') {   // Plan → Settings, scrolled to the Playstyle card
       S.ui.tab = 'settings'; selNode = null; setMenu(false); APP.store(S); render();
       const el = document.getElementById('playstyle');
@@ -1168,7 +1264,7 @@
     if (act === 'example') { loadExample().then(() => { toast('Example save loaded.', true); changed(); }); return; }
     if (act === 'reset') {
       if (!renderSettings.armed) { renderSettings.armed = true; render(); setTimeout(() => { renderSettings.armed = false; }, 5000); return; }
-      renderSettings.armed = false; snapshot(); const d = APP.defaults(); S.save = d.save; S.wallet = d.wallet; S.example = false; toast('Started fresh.', true); changed(); return;
+      renderSettings.armed = false; snapshot(); const d = APP.defaults(); S.save = d.save; S.wallet = d.wallet; S.example = false; S.setupDone = false; S.ui.setupStep = 0; toast('Started fresh.', true); changed(); window.scrollTo(0, 0); return;
     }
   });
   document.addEventListener('change', ev => {
@@ -1200,7 +1296,7 @@
     const ex = await fetch('app/example-sit.json').then(r => r.json());
     delete ex._doc; S.save = Object.assign(EP.emptyState(ex.run), ex);
     S.wallet = { coins: 36675, snow: 28347, gems: 0, ores: { t1: 6, t2: 0, t3: 0, t4: 1, t5: 0 }, bars: { t1: 231, t2: 80, t3: 27, t4: 45, t5: 13, gem: 185 } };
-    S.settings.goal = 'corrupt500'; S.settings.goalPinned = false; S.ui.autoNote = ''; S.example = true;
+    S.settings.goal = 'corrupt500'; S.settings.goalPinned = false; S.ui.autoNote = ''; S.example = true; S.setupDone = true;
   }
 
   async function boot() {
