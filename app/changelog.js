@@ -3,7 +3,7 @@
   const APP = g.APP = g.APP || {};
   APP.CHANGELOG = [
     {
-      title: 'Event Planner v2',
+      title: 'Event Planner 2.0.0',
       date: '2026-12-09',
       items: [
         'Event Goal: plan for Wave 100, corrupted Wave 500, or the highest wave you can reach before the event ends, with a forecast graph and a reminder to corrupt at W100.',
