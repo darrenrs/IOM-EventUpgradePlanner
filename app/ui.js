@@ -139,7 +139,7 @@
       (n => n ? '<p class="small">' + n + ' more node' + (n > 1 ? 's' : '') + ' further down depend on ' + (n > 1 ? 'these' : 'this') + ' and stop counting too.</p>' : '')(badSplit(bad).below.length) +
       '<div class="badact"><button class="btn" data-act="badAdjust">Adjust levels</button><button class="btn red" data-act="badContinue">Continue anyway</button></div>' +
       '<p class="note">If you continue, these nodes turn red and no other tree levels can be added until they are fixed.</p></div>';
-    f.hidden = false; f.querySelector('[data-act="badAdjust"]').focus();
+    f.hidden = false; f.querySelector('[data-act="badAdjust"]').focus({ preventScroll: true });
   }
   // Pick one node of a choice pair, then carry on setting the node that needed it.
   function openChoiceFly(group, pendId, pendR) {
@@ -148,7 +148,7 @@
       '<p class="small">To reach ' + esc(target) + ', the tree goes through one of these. Only one can be bought per run, and the other locks.</p><div class="chs">' +
       group.map(o => { const d = EP.items[o].def; return '<button class="chb" data-act="choose" data-id="' + o + '" data-pend="' + pendId + '" data-r="' + pendR + '"><i>' + APP.iconFor(o) + '</i><b>' + esc(d.name) + '</b><span>' + esc(effLines(d, 1, S.save.run).join(', ')) + '</span><small>' + fmt(EP.itemCost(o, 1)) + ' coins</small></button>'; }).join('') +
       '</div><button class="btn sec2" style="margin-top:10px" data-act="choiceCancel" data-pend="' + pendId + '">Cancel</button></div>';
-    f.hidden = false; const b = f.querySelector('.chb'); if (b) b.focus();
+    f.hidden = false; const b = f.querySelector('.chb'); if (b) b.focus({ preventScroll: true });
   }
   // The upgrade that must have a rank before this one unlocks (refinery tiers and snowflake chains).
   function chainPrev(id) {
@@ -180,7 +180,7 @@
     const prev = R.rank ? R : (R.prev || null);
     R = { key, t0: Date.now(), prev: prev && prev.key === key ? prev : null, phase: { step: 0, text: 'Starting' } };   // old results only stand in for the same run, goal and gem setting
     worker.postMessage({ type: 'run', id: runId, input: APP.plannerInput(S, Date.now()) });
-    renderChips(); if (['plan', 'fight', 'boons'].includes(S.ui.tab)) render();
+    renderChips(); if (['plan', 'fight', 'boons'].includes(S.ui.tab)) softRender();
   }
   function onMsg(ev) {
     const m = ev.data; if (m.type === 'ready') return;
@@ -191,7 +191,7 @@
     else R[m.type] = m;
     renderChips();
     if (m.type === 'forecast' || m.type === 'gems') { const before = S.settings.goal; autoSwitch(); if (S.settings.goal !== before) return; }
-    if (['plan', 'fight', 'boons'].includes(S.ui.tab) || m.type === 'rank' || (m.type === 'forecast' && ['refinery', 'training', 'snow'].includes(S.ui.tab) && document.getElementById('fly').hidden)) render();
+    if (['plan', 'fight', 'boons'].includes(S.ui.tab) || m.type === 'rank' || (m.type === 'forecast' && ['refinery', 'training', 'snow'].includes(S.ui.tab) && document.getElementById('fly').hidden)) softRender();
   }
   const res = k => R[k] || (R.prev && R.prev[k]) || null;
 
@@ -252,7 +252,7 @@
   }
   function runPanel() {
     return '<div class="panel"><h2>Current Progress</h2><div class="form two"><label for="p-run">Run Type<select id="p-run" data-save="run"><option value="normal"' + (S.save.run === 'normal' ? ' selected' : '') + '>Normal</option><option value="corrupted"' + (S.save.run === 'corrupted' ? ' selected' : '') + '>Corrupted</option></select></label>' +
-      '<label for="p-best">Best Wave<input id="p-best" type="number" min="1" data-save="bestWave" value="' + (S.save.bestWave || 1) + '"></label></div>' +
+      '<label for="p-best">Best Wave<input id="p-best" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="1" data-save="bestWave" value="' + (S.save.bestWave || 1) + '"></label></div>' +
       (S.example ? '<p class="small goldt" style="margin:10px 0 0"><b>Example save loaded.</b> Start fresh in Settings.</p>' : '') + '</div>';
   }
   // Every currency and resource, for the strip at the top of the Plan tab.
@@ -265,13 +265,13 @@
   }
   function resInputs(keys) {
     return '<div class="wallet">' + keys.map(c => '<label for="w-' + c + '"><i>' + APP.curIcon(c) + '</i><span>' + esc(curName(c)) + '</span>' +
-      '<input id="w-' + c + '" type="number" inputmode="numeric" min="0" data-w="' + c + '" value="' + Math.floor(walletGet(c) || 0) + '"></label>').join('') + '</div>';
+      '<input id="w-' + c + '" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="0" data-w="' + c + '" value="' + Math.floor(walletGet(c) || 0) + '"></label>').join('') + '</div>';
   }
   function openFly(keys, title) {
     const f = document.getElementById('fly');
     f.innerHTML = '<div class="fb" data-act="flyClose"></div><div class="fp sheetb" role="dialog" aria-modal="true" aria-labelledby="fly-t"><div class="hh"><h2 id="fly-t">Update ' + esc(title.toLowerCase()) + '</h2><button class="btn" data-act="flyClose">Done</button></div>' +
       resInputs(keys) + '<p class="note">Type what the game shows.</p></div>';
-    f.hidden = false; const first = f.querySelector('input'); if (first) { first.focus(); first.select(); }
+    f.hidden = false; const first = f.querySelector('input'); if (first) { first.focus({ preventScroll: true }); selectAll(first); }
   }
   function closeFly(force) {
     const f = document.getElementById('fly'); if (f.hidden) return;
@@ -282,7 +282,9 @@
   function openNodeFly(id) {
     const f = document.getElementById('fly'); flyNode = id; selNode = id;
     f.innerHTML = '<div class="fb" data-act="flyClose"></div><div class="fp nodefly" role="dialog" aria-modal="true" aria-label="' + esc(EP.items[id].def.name) + '">' + treeSheet(id) + '</div>';
-    f.hidden = false; const b = f.querySelector('[data-act="inc"]'); if (b) b.focus();
+    const y0 = window.scrollY;
+    f.hidden = false; const b = f.querySelector('[data-act="inc"]'); if (b) b.focus({ preventScroll: true });
+    if (Math.abs(window.scrollY - y0) > 1) window.scrollTo(0, y0);
   }
   function refreshNodeFly() {
     if (!flyNode) return; const f = document.getElementById('fly'), fp = f.querySelector('.nodefly'); if (!fp || f.hidden) return;
@@ -608,7 +610,7 @@
       ['Special', x => x.enrage ? 'Enrage <' + x.enrage.belowHpPct + '% HP' : x.boss ? 'Boss' : '—', ''],
       ['Coins Dropped', x => fmt(Math.floor(x.coinBase * EP.coinFactor(w) * st.player.coinBonus / 100)), '']
     ];
-    const enemy = '<div class="panel f2"><div class="ehd"><h2 style="margin:0">Enemy Stats</h2><label for="e-wave" class="small mute">at wave <input id="e-wave" type="number" min="1" data-ui="enemyWave" value="' + w + '"></label></div>' +
+    const enemy = '<div class="panel f2"><div class="ehd"><h2 style="margin:0">Enemy Stats</h2><label for="e-wave" class="small mute">at wave <input id="e-wave" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="1" data-ui="enemyWave" value="' + w + '"></label></div>' +
       '<div class="scroll"><table class="etab"><thead><tr><th>Stat</th>' + (hasDeb ? '<th class="deb">Your debuffs</th>' : '') + list.map(o => '<th>' + esc(o.def.name) + '</th>').join('') + '</tr></thead><tbody>' +
       rows.map(([lab, f, deb]) => '<tr><th scope="row">' + lab + '</th>' + (hasDeb ? '<td class="deb">' + (deb || '') + '</td>' : '') + list.map(o => '<td>' + esc(f(o.x)) + '</td>').join('') + '</tr>').join('') +
       '</tbody></table></div></div>';
@@ -676,7 +678,7 @@
       '<div class="uic">' + APP.iconFor(id) + (chainLock ? '<span class="lkb">' + APP.icon('lock') + '</span>' : '') + '</div>' +
       '<div class="ub"><div class="ut">' + (pn ? '<span class="pn" title="Number ' + pn + ' in Upgrade Priority">' + pn + '</span>' : '') + '<b>' + esc(name) + '</b>' + (corrOnly ? '<span class="bdg cor">Corrupted</span>' : '') + (def.keptOnCorruption ? '<span class="bdg keep">Kept after corrupting</span>' : '') + '</div><div class="us">' + line + '</div></div>' +
       '<div class="ust"><button data-act="dec" data-id="' + id + '" aria-label="Lower ' + esc(name) + '">−</button>' +
-      '<input type="number" inputmode="numeric" min="0" max="' + max + '" id="rk-' + id + '" data-rank="' + id + '" value="' + Math.floor(r) + '" aria-label="' + esc(name) + (isBuddy ? ' level' : ' rank') + '"><span>/' + max + '</span>' +
+      '<input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="0" max="' + max + '" id="rk-' + id + '" data-rank="' + id + '" value="' + Math.floor(r) + '" aria-label="' + esc(name) + (isBuddy ? ' level' : ' rank') + '"><span>/' + max + '</span>' +
       '<button class="p" data-act="inc" data-id="' + id + '" aria-label="Raise ' + esc(name) + '"' + (full ? ' disabled' : '') + '>+</button></div></div>';
   }
   // A card per upgrade section: header with icon, title, what you hold and the buy summary; collapsible.
@@ -707,7 +709,7 @@
     const need = Math.max(...hits.map(t => t.unlockWave));
     return '<div class="panel prompt o0"><h2>Best wave looks too low</h2><p class="small" style="margin-top:0">You have ' + hits.map(t => esc(t.bar)).join(' and ') + ' ore or bars, which only drop from W' +
       hits.map(t => t.unlockWave).join(' / W') + ', but your best wave is W' + best + '. Update your best wave?</p>' +
-      '<div class="act" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label for="pw-best" class="small mute">Best wave <input id="pw-best" type="number" min="' + need + '" value="' + need + '" class="sel" style="width:7em"></label>' +
+      '<div class="act" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label for="pw-best" class="small mute">Best wave <input id="pw-best" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="' + need + '" value="' + need + '" class="sel" style="width:7em"></label>' +
       '<button class="btn" data-act="setBest">Update best wave</button></div></div>';
   }
   // Gem bars still needed for the Gems setting, recomputed from current ranks. In a normal run with a corrupted goal,
@@ -777,7 +779,7 @@
       '<div class="form" style="margin-top:12px"><label for="f-goal">Goal<select id="f-goal" data-goal="1">' + keys.map(k => '<option value="' + k + '"' + (st.goal === k ? ' selected' : '') + '>' + esc(APP.GOALS[k].label) + '</option>').join('') + '</select></label>' +
       gemSelect('f-gem') + '</div>' +
       '<p class="note">A gem minimum needs a wave goal: Normal (Wave 100) or Corrupted (Wave 500).</p></div>';
-    f.hidden = false; f.querySelector('select').focus();
+    f.hidden = false; f.querySelector('select').focus({ preventScroll: true });
   }
   // Smelting (Stats tab): time per bar, and per hour once auto refining is bought for that bar.
   function smeltCard() {
@@ -888,7 +890,7 @@
       '<div class="eff"><div>Now: ' + esc(now || 'nothing yet') + '</div>' + (nxt ? '<div>Next: ' + esc(nxt) + ' · ' + fmt(cost) + ' coins</div>' : '<div class="ok">Fully trained</div>') + '</div>' +
       '<p class="note">' + esc(req) + '. Row ' + n.row + ' opens at W' + tr.rowWaves[n.row] + (tr.corruptRows.includes(n.row) ? ' in the corrupted run' : '') + '.' + (grp ? ' Pick one: ' + esc(grp.map(o => EP.items[o].def.name).join(' or ')) + ' (the other is locked for the run).' : '') + '</p>' +
       '<div class="act"><button class="btn sec2" data-act="dec" data-id="' + id + '">−1</button><button class="btn" data-act="inc" data-id="' + id + '">+1</button>' +
-      '<label class="lvl" for="rk-' + id + '"><span class="sr">Level</span><input id="rk-' + id + '" type="number" inputmode="numeric" min="0" max="' + max + '" data-rank="' + id + '" value="' + r + '"></label>' +
+      '<label class="lvl" for="rk-' + id + '"><span class="sr">Level</span><input id="rk-' + id + '" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="0" max="' + max + '" data-rank="' + id + '" value="' + r + '"></label>' +
       '<button class="btn sec2" data-act="setmax" data-id="' + id + '">Max</button><button class="btn" data-act="closeNode">Done</button></div></div>';
   }
 
@@ -925,9 +927,9 @@
     const f = document.getElementById('fly'), st = S.settings;
     f.innerHTML = '<div class="fb" data-act="flyClose"></div><div class="fp" role="dialog" aria-modal="true" aria-labelledby="fly-t"><div class="hh"><h2 id="fly-t">Catching snowflakes</h2><button class="btn" data-act="flyClose">Done</button></div>' +
       '<div class="form" style="margin-top:12px"><label for="f-catch">Catch snowflakes by hand while live<select id="f-catch" data-s="catchByHand"><option value="1"' + (st.catchByHand ? ' selected' : '') + '>Yes</option><option value="0"' + (!st.catchByHand ? ' selected' : '') + '>No, Auto Catch only</option></select></label>' +
-      '<label for="f-live">Hours played live per day<input id="f-live" type="number" min="0" max="24" step="0.5" data-s="liveHours" value="' + st.liveHours + '"></label></div>' +
+      '<label for="f-live">Hours played live per day<input id="f-live" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="1" min="0" max="24" step="0.5" data-s="liveHours" value="' + st.liveHours + '"></label></div>' +
       '<p class="note">Also in Settings. Hours live also affects Wave Reach on the Stats tab.</p></div>';
-    f.hidden = false; f.querySelector('select').focus();
+    f.hidden = false; f.querySelector('select').focus({ preventScroll: true });
   }
   function renderBoons() {
     const d = EP.data, rc = d.boons.rarities, run = S.save.run;
@@ -990,14 +992,14 @@
   function renderSettings() {
     const st = S.settings, w = EP.eventWindow(Date.now());
     main.innerHTML = '<div class="cols"><div>' + lookPanel() + '</div><div><div class="panel" id="playstyle"><h2>Playstyle</h2><div class="form">' +
-      '<label for="s-live">Hours played live per day<input id="s-live" type="number" min="0" max="24" step="0.5" data-s="liveHours" value="' + st.liveHours + '"></label>' +
-      '<label for="s-chk">Hours between check-ins<input id="s-chk" type="number" min="0.5" step="0.5" data-s="checkInH" value="' + st.checkInH + '"></label>' +
-      gemSelect('s-gem') + (st.gems === 'custom' ? '<label for="s-gemc">Max gems to spend<input id="s-gemc" type="number" inputmode="numeric" min="0" step="15" data-s="gemCustom" value="' + int(+st.gemCustom || 0) + '"></label>' : '') +
+      '<label for="s-live">Hours played live per day<input id="s-live" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="1" min="0" max="24" step="0.5" data-s="liveHours" value="' + st.liveHours + '"></label>' +
+      '<label for="s-chk">Hours between check-ins<input id="s-chk" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="1" min="0.5" step="0.5" data-s="checkInH" value="' + st.checkInH + '"></label>' +
+      gemSelect('s-gem') + (st.gems === 'custom' ? '<label for="s-gemc">Max gems to spend<input id="s-gemc" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="0" step="15" data-s="gemCustom" value="' + int(+st.gemCustom || 0) + '"></label>' : '') +
       '<label for="s-catch"><span>Catch snowflakes by hand while live</span><select id="s-catch" data-s="catchByHand"><option value="1"' + (st.catchByHand ? ' selected' : '') + '>Yes</option><option value="0"' + (!st.catchByHand ? ' selected' : '') + '>No, Auto Catch only</option></select></label></div>' +
       '<p class="note">Events run in Feb, Apr, Jun, Aug, Oct and Dec and end at 22:00 UTC on the last day' + (w ? ' (this one: ' + esc(fmtDate(w.end)) + ')' : '') + '.</p></div>' +
       '<div class="panel"><h2>Import/Export Build</h2><p class="small" style="margin-top:0">Your build stays in this browser. To move it, copy the code here and import it on the other device.</p>' +
-      '<textarea id="code" aria-label="Share code" readonly>' + esc(APP.exportCode(S)) + '</textarea><div class="act" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-act="copy">Copy code</button></div>' +
-      '<label class="small mute" for="imp" style="display:block;margin-top:12px">Paste a code to load it</label><textarea id="imp" aria-label="Paste code"></textarea>' +
+      '<textarea id="code" aria-label="Share code" readonly autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">' + esc(APP.exportCode(S)) + '</textarea><div class="act" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-act="copy">Copy code</button></div>' +
+      '<label class="small mute" for="imp" style="display:block;margin-top:12px">Paste a code to load it</label><textarea id="imp" aria-label="Paste code" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-act="import">Import Build</button><button class="btn sec2" data-act="example">Load example save</button></div></div>' +
       '<div class="panel"><h2>Set up step by step</h2><p class="small" style="margin-top:0">Go through the first-time setup again to update everything at once. Your current ranks are kept as the starting point.</p>' +
       '<button class="btn sec2" data-act="runSetup">Open setup</button></div>' +
@@ -1066,7 +1068,7 @@
       '<p class="small dim" style="margin-top:12px">Only the build code below is sent: no name, account, email, device or location. Appearance and accessibility settings are left out.</p></div></div>' +
       '<div><div class="panel"><h2>What is shared</h2><p class="small" style="margin-top:0">Everything in your build code, read back from the code itself:</p><div class="scroll"><table class="dtab"><thead><tr><th>Section</th><th>Item</th><th>Value</th></tr></thead><tbody>' +
       shareRows(obj).map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join('') + '</tbody></table></div>' +
-      '<details style="margin-top:10px"><summary>Show the build code (' + int(code.length) + ' characters)</summary><textarea readonly aria-label="Build code" style="margin-top:8px">' + esc(code) + '</textarea></details></div></div></div>';
+      '<details style="margin-top:10px"><summary>Show the build code (' + int(code.length) + ' characters)</summary><textarea readonly aria-label="Build code" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" style="margin-top:8px">' + esc(code) + '</textarea></details></div></div></div>';
   }
   // ---------- first-time setup: one guided pass over everything the planner needs, instead of visiting every tab
   const SETUP_STEPS = ['welcome', 'event', 'resources', 'refinery', 'training', 'snow', 'boons', 'done'];
@@ -1077,7 +1079,7 @@
     const rows = items.map(u => {
       const it = EP.items[u.id], isBuddy = it.kind === 'buddy', max = isBuddy ? u.max : EP.maxRank(u, run), r = Math.floor(EP.rankOf(S.save, u.id));
       return '<label class="si" for="su-' + u.id + '"><i>' + APP.iconFor(u.id) + '</i><span>' + esc(u.name) + '</span>' +
-        '<span class="sin"><input id="su-' + u.id + '" type="number" inputmode="numeric" min="0" max="' + max + '" data-rank="' + u.id + '" value="' + r + '"><small>/' + max + '</small></span></label>';
+        '<span class="sin"><input id="su-' + u.id + '" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="0" max="' + max + '" data-rank="' + u.id + '" value="' + r + '"><small>/' + max + '</small></span></label>';
     }).join('');
     return '<div class="ssec"><div class="ssh"><i>' + icon + '</i><b>' + esc(title) + '</b><span class="ssb">' + (noMax ? '' : '<button class="btn sec2" data-act="setupMax" data-sec="' + key + '">Max all</button>') + '<button class="btn sec2" data-act="setupClear" data-sec="' + key + '">Clear</button></span></div>' +
       (note ? '<p class="note" style="margin:0 0 6px">' + note + '</p>' : '') + '<div class="sgrid">' + rows + '</div></div>';
@@ -1110,14 +1112,14 @@
         '<div class="swel"><button class="btn" data-act="setupNext" style="min-height:48px">Set up my build</button>' +
         '<button class="btn sec2" data-act="setupImport">I have a build code</button>' +
         '<button class="btn sec2" data-act="setupSkip">Skip: start with nothing bought</button></div>' +
-        (S.ui.setupImp ? '<div class="form" style="margin-top:12px"><label for="su-imp">Paste your build code<textarea id="su-imp" aria-label="Build code"></textarea></label></div><button class="btn" data-act="setupImportGo" style="margin-top:8px">Import Build</button>' : '');
+        (S.ui.setupImp ? '<div class="form" style="margin-top:12px"><label for="su-imp">Paste your build code<textarea id="su-imp" aria-label="Build code" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea></label></div><button class="btn" data-act="setupImportGo" style="margin-top:8px">Import Build</button>' : '');
     } else if (step === 'event') {
       body = '<div class="form two"><label for="su-run">Run Type<select id="su-run" data-save="run"><option value="normal"' + (S.save.run === 'normal' ? ' selected' : '') + '>Normal</option><option value="corrupted"' + (S.save.run === 'corrupted' ? ' selected' : '') + '>Corrupted</option></select></label>' +
-        '<label for="su-best">Best Wave<input id="su-best" type="number" min="1" data-save="bestWave" value="' + (S.save.bestWave || 1) + '"></label></div>' +
+        '<label for="su-best">Best Wave<input id="su-best" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="1" data-save="bestWave" value="' + (S.save.bestWave || 1) + '"></label></div>' +
         '<div class="form" style="margin-top:10px"><label for="su-goal">Event Goal<select id="su-goal" data-goal="1">' + (S.save.run === 'normal' ? ['normal100'] : []).concat(['corrupt500', 'highest']).map(k => '<option value="' + k + '"' + (st.goal === k ? ' selected' : '') + '>' + esc(APP.GOALS[k].label) + '</option>').join('') + '</select></label>' +
-        '<label for="su-live">Hours played live per day<input id="su-live" type="number" min="0" max="24" step="0.5" data-s="liveHours" value="' + st.liveHours + '"></label>' +
-        '<label for="su-chk">Hours between check-ins<input id="su-chk" type="number" min="0.5" step="0.5" data-s="checkInH" value="' + st.checkInH + '"></label>' +
-        gemSelect('su-gem') + (st.gems === 'custom' ? '<label for="su-gemc">Max gems to spend<input id="su-gemc" type="number" min="0" step="15" data-s="gemCustom" value="' + int(+st.gemCustom || 0) + '"></label>' : '') +
+        '<label for="su-live">Hours played live per day<input id="su-live" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="1" min="0" max="24" step="0.5" data-s="liveHours" value="' + st.liveHours + '"></label>' +
+        '<label for="su-chk">Hours between check-ins<input id="su-chk" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="1" min="0.5" step="0.5" data-s="checkInH" value="' + st.checkInH + '"></label>' +
+        gemSelect('su-gem') + (st.gems === 'custom' ? '<label for="su-gemc">Max gems to spend<input id="su-gemc" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="0" step="15" data-s="gemCustom" value="' + int(+st.gemCustom || 0) + '"></label>' : '') +
         '<label for="su-catch">Catch snowflakes by hand while live<select id="su-catch" data-s="catchByHand"><option value="1"' + (st.catchByHand ? ' selected' : '') + '>Yes</option><option value="0"' + (!st.catchByHand ? ' selected' : '') + '>No, Auto Catch only</option></select></label></div>' +
         '<p class="note">Your best wave decides which refinery tiers and training rows appear in the next steps.</p>';
     } else if (step === 'resources') {
@@ -1143,7 +1145,15 @@
     main.innerHTML = '<div class="setup"><div class="panel"><div class="shh"><h2>' + (step === 'welcome' ? 'Set up your planner' : esc(SETUP_TITLES[step])) + '</h2><span class="sdots">' + dots + '</span></div>' + body + nav + '</div></div>';
   }
   // ---------- render with focus kept
+  // While a number or text box has focus, rebuilding the page would drop the keyboard and break the
+  // phone's next-field button, so updates wait until focus leaves the boxes.
+  const isEdit = el => !!el && ((el.tagName === 'TEXTAREA' && !el.readOnly) || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|color|file)$/.test(el.type)));
+  let pendingRender = false, pointerDown = false, flushT = null;
+  function softRender() { if (isEdit(document.activeElement)) { pendingRender = true; return; } render(); }
+  function flushSoon() { clearTimeout(flushT); flushT = setTimeout(() => { if (pendingRender && !pointerDown && !isEdit(document.activeElement)) render(); }, 120); }
   function render() {
+    pendingRender = false; clearTimeout(flushT);
+    const y0 = window.scrollY;
     const a = document.activeElement, fid = a && a.id, sel = a && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null;
     document.documentElement.dataset.run = S.save.run === 'corrupted' ? 'corrupted' : 'normal';
     APP.applyLook(S);
@@ -1153,6 +1163,7 @@
     (!S.setupDone ? renderSetup : { plan: renderPlan, fight: renderFight, refinery: renderRefinery, training: renderTraining, snow: renderSnow, boons: renderBoons, settings: renderSettings, share: renderShare, changes: renderChanges, credits: renderCredits }[t] || renderPlan)();
     refreshNodeFly();
     if (fid && !flyNode) { const el = document.getElementById(fid); if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { } } }
+    if (Math.abs(window.scrollY - y0) > 1) window.scrollTo(0, y0);   // a rebuild never moves the page; tab changes scroll to the top themselves
   }
 
   // ---------- events
@@ -1167,6 +1178,7 @@
   document.addEventListener('click', ev => {
     if (!document.getElementById('menu').hidden && !ev.target.closest('#menu,#burger')) setMenu(false);
     const b = ev.target.closest('[data-act]'); if (!b) return;
+    const ae = document.activeElement; if (isEdit(ae) && ae.dataset.num && ae.value !== ae.defaultValue) { ae.defaultValue = ae.value; ae.dispatchEvent(new Event('change', { bubbles: true })); }
     const act = b.dataset.act, id = b.dataset.id;
     if (act === 'setBest') { const v = Math.max(1, Math.round(+document.getElementById('pw-best').value || 1)); S.save.bestWave = Math.max(S.save.bestWave || 1, v); S.example = false; APP.fixGoal(S); toast('Best wave set to W' + S.save.bestWave + '.'); changed(); return; }
     if (act === 'lookReset') { S.settings.look = APP.defaults().settings.look; APP.applyLook(S); APP.store(S); render(); toast('Appearance reset.'); return; }
@@ -1202,7 +1214,7 @@
       if (setRank(id, Math.floor(r) + (act === 'inc' ? 1 : -1)) === false) return; changed(); return;
     }
     if (act === 'setmax') { if (setRank(id, EP.maxRank(EP.items[id].def, S.save.run)) === false) return; changed(); return; }
-    if (act === 'node') { openNodeFly(id); render(); return; }
+    if (act === 'node') { openNodeFly(id); main.querySelectorAll('.node.sel').forEach(n => n.classList.remove('sel')); b.classList.add('sel'); return; }
     if (act === 'closeNode') { closeFly(); return; }
     if (act === 'boonInc' || act === 'boonDec') { setRank(id, (S.save.boons[id] || 0) + (act === 'boonInc' ? 1 : -1)); changed(); return; }
     if (act === 'bought') {
@@ -1269,9 +1281,11 @@
   });
   document.addEventListener('change', ev => {
     const el = ev.target;
-    if (el.dataset.rank) { if (setRank(el.dataset.rank, el.value) === false) return; changed(); return; }
-    if (el.dataset.w) { walletSet(el.dataset.w, el.value); S.example = false; changed({ noRender: !document.getElementById('fly').hidden }); return; }
-    if (el.dataset.ui) { S.ui[el.dataset.ui] = Math.max(1, Math.round(+el.value || 1)); APP.store(S); render(); return; }
+    const typed = isEdit(el) && el.dataset.num; if (typed) el.defaultValue = el.value;
+    const done = o => { if (typed) { changed(Object.assign({}, o, { noRender: true })); if (!(o && o.noRender)) { pendingRender = true; flushSoon(); } } else changed(o); };
+    if (el.dataset.rank) { if (setRank(el.dataset.rank, el.value) === false) return; if (flyNode) { changed({ noRender: true }); refreshNodeFly(); pendingRender = true; flushSoon(); return; } done(); return; }
+    if (el.dataset.w) { walletSet(el.dataset.w, el.value); S.example = false; done({ noRender: !document.getElementById('fly').hidden }); return; }
+    if (el.dataset.ui) { S.ui[el.dataset.ui] = Math.max(1, Math.round(+el.value || 1)); APP.store(S); softRender(); flushSoon(); return; }
     if (el.dataset.look) {
       const k = el.dataset.look, L = S.settings.look;
       L[k] = el.type === 'checkbox' ? el.checked : (k === 'textSize' ? +el.value : el.value);
@@ -1281,12 +1295,39 @@
     if (el.dataset.s) {
       const k = el.dataset.s; let v = el.value;
       if (k === 'liveHours') v = Math.max(0, Math.min(24, +v || 0)); else if (k === 'checkInH') v = Math.max(0.5, +v || 6); else if (k === 'catchByHand') v = v === '1'; else if (k === 'gemCustom') v = Math.max(0, Math.round(+v || 0));
-      S.settings[k] = v; changed({ noRender: !document.getElementById('fly').hidden }); return;
+      S.settings[k] = v; done({ noRender: !document.getElementById('fly').hidden }); return;
     }
     if (el.dataset.save) {
       const k = el.dataset.save; let v = el.value;
       if (k === 'bestWave') v = Math.max(1, Math.round(+v || 0));
-      S.save[k] = v; S.example = false; if (k === 'run') { S.settings.goalPinned = false; S.ui.autoNote = ''; } APP.fixGoal(S); changed(); return;
+      S.save[k] = v; S.example = false; if (k === 'run') { S.settings.goalPinned = false; S.ui.autoNote = ''; } APP.fixGoal(S); done(); return;
+    }
+  });
+  // Number boxes: select everything on focus so a new value replaces the old one (iOS needs the
+  // selection set after the tap finishes), Enter moves to the next box, arrow keys step the value.
+  function selectAll(el) {
+    const go = () => { if (document.activeElement !== el) return; try { el.setSelectionRange(0, el.value.length); } catch (e) { try { el.select(); } catch (e2) { } } };
+    go(); requestAnimationFrame(go); setTimeout(go, 60);
+  }
+  let keepSel = null;
+  document.addEventListener('focusin', ev => { const el = ev.target; if (el.dataset && el.dataset.num) { keepSel = el; selectAll(el); } });
+  document.addEventListener('mouseup', ev => { if (keepSel && ev.target === keepSel) { ev.preventDefault(); keepSel = null; } }, true);   // stop the click from collapsing the selection
+  document.addEventListener('focusout', ev => { if (ev.target === keepSel) keepSel = null; flushSoon(); });
+  document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { pointerDown = false; flushSoon(); }, true));
+  document.addEventListener('keydown', ev => {
+    const el = ev.target; if (!el.dataset || !el.dataset.num) return;
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      const scope = el.closest('.fp') || main, list = [...scope.querySelectorAll('input[data-num]')].filter(i => !i.disabled && i.offsetParent !== null), i = list.indexOf(el);
+      if (i >= 0 && i < list.length - 1) list[i + 1].focus(); else el.blur();
+      return;
+    }
+    if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      const step = +el.getAttribute('step') || 1, min = el.hasAttribute('min') ? +el.getAttribute('min') : -Infinity, max = el.hasAttribute('max') ? +el.getAttribute('max') : Infinity;
+      const v = Math.max(min, Math.min(max, (+el.value || 0) + (ev.key === 'ArrowUp' ? step : -step)));
+      el.value = String(Math.round(v * 100) / 100); selectAll(el);
     }
   });
   let ro = null;

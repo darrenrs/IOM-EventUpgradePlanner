@@ -62,8 +62,9 @@
     return 'EP2:' + btoa(unescape(encodeURIComponent(json)));
   };
   APP.importCode = function (code) {
-    code = String(code || '').trim();
-    if (code.startsWith('EP2:')) code = code.slice(4);
+    // Chat apps and phone keyboards can change the case of the prefix or wrap long lines, so the
+    // prefix is matched in any case and spaces and line breaks are dropped. The base64 body is case-sensitive.
+    code = String(code || '').replace(/\s+/g, '').replace(/^ep2:/i, '');
     const obj = JSON.parse(decodeURIComponent(escape(atob(code))));
     if (!obj || obj.v !== 1 || !obj.save) throw new Error('Not a planner code');
     return obj;
