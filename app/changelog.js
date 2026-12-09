@@ -6,6 +6,7 @@
       title: 'Event Planner 2.0.0',
       date: '2026-12-09',
       items: [
+        'First-time setup: answer a few questions and copy your ranks from the game section by section, with Max all and Clear for each section. Run it again any time from Settings.',
         'Event Goal: plan for Wave 100, corrupted Wave 500, or the highest wave you can reach before the event ends, with a forecast graph and a reminder to corrupt at W100.',
         'Upgrade Priority on the Plan, Refinery, Training and Snowflakes tabs: your next 10 upgrades in order, with anything they need listed first, and a Buy button that records each rank.',
         'All your resources in one place at the top of the Plan tab, with an Update button.',
