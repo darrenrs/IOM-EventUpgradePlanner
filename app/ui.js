@@ -1116,23 +1116,39 @@
   }
   // Optional extra answers on the Share tab. Each goes to its own question on the Google Form, so it shows as its own
   // column in the sheet. A field only appears once its entry id is set in share-config.js.
-  // kind: num (digits and one dot; optional 4th item is an example shown as a placeholder), mode (Live/Offline), note (cleaned free text).
+  // kind: num (digits and one dot), dur (a time like "46m 34s", sent as hours), mode (Live/Offline), note (cleaned free text).
+  // An optional 4th item is an example shown as a placeholder.
   const REPORT = [
     ['stats', 'From the in-game stats panel', [['maxHp', 'Max HP', 'num'], ['atk', 'Attack Damage', 'num'], ['crit', 'Crit Chance %', 'num'], ['coinInc', 'Coin Income %', 'num']]],
     ['run', 'Your last run', [['lastWave', 'Ended at wave', 'num'], ['lastMode', 'Played', 'mode']]],
-    ['off', 'Last offline earnings summary (if you have one)', [['offH', 'Time away (hours)', 'num'], ['offCoins', 'Coins shown', 'num'], ['offOres', 'Ores shown (total)', 'num']]],
+    ['off', 'Last "While you were away" summary (if you have one)', [['offH', 'Time away, as shown', 'dur', '46m 34s'], ['offKills', 'Enemies defeated', 'num'], ['offBosses', 'Bosses beaten', 'num'], ['offRetreats', 'Times retreated', 'num'],
+      ['offCoins', 'Coins gained', 'num'], ['offSnow', 'Snowflakes gained', 'num'], ['offOres', 'Ores gained (add up the ore tiles)', 'num'], ['offBars', 'Bars gained (add up the bar tiles)', 'num']]],
     ['note', 'Anything that looked wrong?', [['notes', 'Your note', 'note']]]
   ];
   const repEntry = k => ((APP.SHARE || {}).fields || {})[k] || '';
   const repAll = () => REPORT.flatMap(g => g[2]).filter(f => repEntry(f[0]));
-  const cleanNum = v => { const m = String(v || '').replace(/[^0-9.]/g, '').match(/^\d*\.?\d*/); return m ? m[0].replace(/^\./, '0.').slice(0, 12) : ''; };
+  // Numbers as the game shows them: digits with one dot, and an optional k / m / b / t (thousand, million, billion,
+  // trillion), e.g. 578k. Commas are dropped. Sent to the form as a plain number (578000).
+  const cleanNum = v => { const t = String(v || '').toLowerCase().replace(/,/g, ''); const m = t.match(/\d*\.?\d*/); const n = m ? m[0].replace(/^\./, '0.').slice(0, 12) : ''; const u = n ? (t.slice(m.index + m[0].length).match(/^\s*([kmbt])/) || [])[1] : ''; return n + (u || ''); };
+  const numVal = v => { const c = cleanNum(v), m = c.match(/^(\d+(?:\.\d+)?)([kmbt])?$/); if (!m) return null; const x = +m[1] * ({ k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[m[2]] || 1); return isFinite(x) ? x : null; };
+  // "46m 34s", "1h 5m", "2d 3h", "0:46" or "0:46:34" (h:m:s) → hours. A bare number is taken as hours.
+  const cleanDur = v => String(v || '').toLowerCase().replace(/[^0-9dhms:. ]/g, '').slice(0, 24);
+  function durHours(v) {
+    const t = cleanDur(v).trim(); if (!t) return null;
+    const parts = [...t.matchAll(/(\d+(?:\.\d+)?)\s*([dhms])/g)];
+    if (parts.length) return parts.reduce((h, [, n, u]) => h + +n * ({ d: 24, h: 1, m: 1 / 60, s: 1 / 3600 })[u], 0);
+    const c = t.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/); if (c) return +c[1] + +c[2] / 60 + (+c[3] || 0) / 3600;
+    return /^\d+(\.\d+)?$/.test(t) ? +t : null;
+  }
+  const fmtDurH = h => h == null ? '' : '= ' + (+h.toFixed(3)) + ' h';
   function reportVals() {
     const R = S.ui.report || {}, out = {};
     repAll().forEach(([k, , kind]) => {
       const v = R[k];
       if (kind === 'mode') { if (v === 'Live' || v === 'Offline') out[k] = v; }
+      else if (kind === 'dur') { const h = durHours(v); if (h != null && h > 0 && h < 1e4) out[k] = String(+h.toFixed(4)); }
       else if (kind === 'note') { const t = APP.cleanNote(v).trim(); if (t) out[k] = t; }
-      else { const n = cleanNum(v).replace(/\.$/, ''); if (n !== '' && isFinite(+n)) out[k] = n; }   // a plain number, so the form's number check always passes
+      else { const x = numVal(cleanNum(v).replace(/\.$/, '')); if (x != null) out[k] = x >= 1e21 ? String(Math.round(x)) : String(+x.toFixed(4)).replace(/e\+?\d+$/, ''); }   // a plain number, so the form's number check always passes
     });
     return out;
   }
@@ -1142,8 +1158,9 @@
     const fld = ([k, label, kind, eg]) => {
       const id = 'rp-' + k, v = R[k];
       if (kind === 'mode') return '<label for="' + id + '">' + label + '<select id="' + id + '" data-rep="' + k + '"><option value="">-</option>' + ['Live', 'Offline'].map(o => '<option' + (v === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></label>';
+      if (kind === 'dur') { const h = durHours(v); return '<label for="' + id + '">' + label + '<input id="' + id + '" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" data-num="1" data-rep="' + k + '" data-dur="1"' + (eg ? ' placeholder="' + eg + '"' : '') + ' value="' + esc(cleanDur(v)) + '"><span class="small dim" id="rp-dur-' + k + '">' + (h != null ? fmtDurH(h) : 'e.g. 46m 34s') + '</span></label>'; }
       if (kind === 'note') { const t = APP.cleanNote(v); return '<label for="' + id + '" class="rpn">' + label + '<textarea id="' + id + '" data-rep="' + k + '" maxlength="' + APP.NOTE_MAX + '" rows="3" autocapitalize="sentences" autocomplete="off" spellcheck="true">' + esc(t) + '</textarea><span class="small dim" id="rp-count">' + t.length + ' / ' + APP.NOTE_MAX + ' · plain English text: letters, numbers and simple punctuation</span></label>'; }
-      return '<label for="' + id + '">' + label + '<input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-num="1" data-rep="' + k + '"' + (eg ? ' placeholder="' + eg + '"' : '') + ' value="' + esc(cleanNum(v)) + '"></label>';
+      return '<label for="' + id + '">' + label + '<input id="' + id + '" type="text" inputmode="' + (/^off(Coins|Snow)$/.test(k) ? 'text' : 'decimal') + '" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" data-num="1" data-rep="' + k + '"' + (eg ? ' placeholder="' + eg + '"' : '') + ' value="' + esc(cleanNum(v)) + '"></label>';
     };
     const filled = Object.keys(reportVals()).length, open = S.ui.repOpen || filled > 0;
     return '<details class="rpx" data-rpx' + (open ? ' open' : '') + '><summary><span>Add extra details <span class="dim">(optional' + (filled ? ', ' + filled + ' filled in' : '') + ')</span></span></summary>' +
@@ -1181,6 +1198,7 @@
   // ---------- first-time setup: one guided pass over everything the planner needs, instead of visiting every tab
   const SETUP_STEPS = ['welcome', 'event', 'resources', 'refinery', 'training', 'snow', 'boons', 'done'];
   const SETUP_TITLES = { welcome: 'Welcome', event: 'Your event', resources: 'Resources', refinery: 'Refinery', training: 'Training tree', snow: 'Snowflakes and pets', boons: 'Boons', done: 'All set' };
+  let setupArm = null, setupArmT = null;   // the setup section whose Max all is waiting for a second tap
   // A compact block of rank inputs for one section, with Max all / Clear for the whole section.
   function setupGrid(key, title, icon, items, note, noMax) {
     const run = S.save.run;
@@ -1189,7 +1207,7 @@
       return '<label class="si" for="su-' + u.id + '"><i>' + APP.iconFor(u.id) + '</i><span>' + esc(u.name) + '</span>' +
         '<span class="sin"><input id="su-' + u.id + '" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="0" max="' + max + '" data-rank="' + u.id + '" value="' + r + '"><small>/' + max + '</small></span></label>';
     }).join('');
-    return '<div class="ssec"><div class="ssh"><i>' + icon + '</i><b>' + esc(title) + '</b><span class="ssb">' + (noMax ? '' : '<button class="btn sec2" data-act="setupMax" data-sec="' + key + '">Max all</button>') + '<button class="btn sec2" data-act="setupClear" data-sec="' + key + '">Clear</button></span></div>' +
+    return '<div class="ssec"><div class="ssh"><i>' + icon + '</i><b>' + esc(title) + '</b><span class="ssb">' + (noMax ? '' : setupArm === key ? '<button class="btn red" data-act="setupMax" data-sec="' + key + '" aria-live="polite">Tap again: set all to max</button>' : '<button class="btn sec2" data-act="setupMax" data-sec="' + key + '">Max all</button>') + '<button class="btn sec2" data-act="setupClear" data-sec="' + key + '">Clear</button></span></div>' +
       (note ? '<p class="note" style="margin:0 0 6px">' + note + '</p>' : '') + '<div class="sgrid">' + rows + '</div></div>';
   }
   // The items each setup section covers, for the current run and best wave.
@@ -1387,7 +1405,12 @@
         S.setupDone = true; S.ui.tab = 'plan'; toast('Build imported.', true); changed(); window.scrollTo(0, 0); return;
       }
       if (act === 'setupSkip' || act === 'setupFinish') { S.setupDone = true; S.ui.tab = 'plan'; S.ui.setupStep = 0; changed(); window.scrollTo(0, 0); return; }
+      // Max all asks first: the first tap arms it for a few seconds, the second sets every rank in the section to max
+      if (act === 'setupMax' && sec && !sec.noMax && setupArm !== b.dataset.sec) {
+        setupArm = b.dataset.sec; clearTimeout(setupArmT); setupArmT = setTimeout(() => { setupArm = null; softRender(); }, 5000); render(); return;
+      }
       if ((act === 'setupMax' || act === 'setupClear') && sec && !(act === 'setupMax' && sec.noMax)) {
+        setupArm = null; clearTimeout(setupArmT);
         sec.items.forEach(u => { const it = EP.items[u.id], max = it.kind === 'buddy' ? u.max : EP.maxRank(u, S.save.run); EP.setRank(S.save, u.id, act === 'setupMax' ? max : 0); });
         S.example = false; changed(); return;
       }
@@ -1426,13 +1449,16 @@
     if (el.tagName === 'TEXTAREA') {
       const c = APP.cleanNote(el.value); if (c !== el.value) { const p = el.selectionStart - (el.value.length - c.length); el.value = c; try { el.setSelectionRange(Math.max(0, p), Math.max(0, p)); } catch (e) { } }
       const n = document.getElementById('rp-count'); if (n) n.textContent = c.length + ' / ' + APP.NOTE_MAX + ' · plain English text: letters, numbers and simple punctuation';
+    } else if (el.dataset.dur) {
+      const c = cleanDur(el.value); if (c !== el.value) el.value = c;
+      const n = document.getElementById('rp-dur-' + el.dataset.rep), h = durHours(c); if (n) n.textContent = h != null ? fmtDurH(h) : 'e.g. 46m 34s';
     } else { const c = cleanNum(el.value); if (c !== el.value) el.value = c; }
   });
   document.addEventListener('change', ev => {
     const el = ev.target;
     if (el.dataset && el.dataset.rep) {   // Share tab extra details: saved as typed, cleaned again before sending
       const k = el.dataset.rep, R = S.ui.report = S.ui.report || {};
-      R[k] = el.tagName === 'TEXTAREA' ? APP.cleanNote(el.value) : el.tagName === 'SELECT' ? el.value : cleanNum(el.value);
+      R[k] = el.tagName === 'TEXTAREA' ? APP.cleanNote(el.value) : el.tagName === 'SELECT' ? el.value : el.dataset.dur ? cleanDur(el.value) : cleanNum(el.value);
       APP.store(S); pendingRender = true; flushSoon(); return;   // the table updates once focus settles, never mid-typing
     }
     const typed = isEdit(el) && el.dataset.num; if (typed) el.defaultValue = el.value;
@@ -1478,7 +1504,7 @@
       if (i >= 0 && i < list.length - 1) list[i + 1].focus(); else el.blur();
       return;
     }
-    if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+    if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !el.dataset.dur && !el.dataset.rep) {
       ev.preventDefault();
       const step = +el.getAttribute('step') || 1, min = el.hasAttribute('min') ? +el.getAttribute('min') : -Infinity, max = el.hasAttribute('max') ? +el.getAttribute('max') : Infinity;
       const v = Math.max(min, Math.min(max, (+el.value || 0) + (ev.key === 'ArrowUp' ? step : -step)));
