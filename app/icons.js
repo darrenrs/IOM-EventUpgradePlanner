@@ -66,9 +66,15 @@
     const w = g.EP && g.EP.eventWindow ? g.EP.eventWindow(now || Date.now()) : null;
     return FROG[w ? new Date(w.end).getUTCMonth() : 11] || 'Frog_Christmas';
   };
+  // Corrupted run: the game swaps its coin for a purple one and its snowflake for the Blizzard flake. Everything drawn
+  // with those two sprites follows (currencies, the Snowflakes tab, Auto Catch, Snowfall Rate, coin income upgrades
+  // such as Prospector, Golden Touch and Dowsing Bells). Golden and rainbow flakes keep their own sprites.
+  const CORRUPT = { coin: 'Corrupted_Coin', xcoin: 'Corrupted_Coin', snow: 'Blizzard' };
+  const corrupted = () => !!(g.document && g.document.documentElement.dataset.run === 'corrupted');
   APP.icon = function (name, o) {
     o = o || {};
     if (name === 'frog') return img(APP.frogAsset());
+    if (CORRUPT[name] && !o.debuff && corrupted()) return img(CORRUPT[name]);
     if (name === 'ingot' && o.tint && BAR_ASSET[o.tint]) return img(BAR_ASSET[o.tint]);
     if (name === 'heartS' && o.plus) return img(ASSET.heartPlus);
     if (ASSET[name] && !o.debuff) return img(ASSET[name]);
@@ -107,7 +113,7 @@
   APP.ORE_ICON = { t1: 'ornament', t2: 'cookie', t3: 'ginger', t4: 'sleighBells', t5: 'holly' };
   APP.curIcon = function (cur) {
     if (cur.startsWith('ore_')) return APP.icon(APP.ORE_ICON[cur.slice(4)]);
-    if (cur === 'coins') return APP.icon('xcoin');
+    if (cur === 'coins') return APP.icon('xcoin');   // corrupted swaps happen in APP.icon
     if (cur === 'snow') return APP.icon('snow');
     if (cur === 'gemBars') return APP.icon('ingot', { tint: 'gem' });
     if (cur === 'gems') return APP.icon('gem');

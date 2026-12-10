@@ -44,6 +44,7 @@ self.onmessage = (ev) => {
     live.sort((a, b) => a - b); off.sort((a, b) => a - b);
     const spread = a => ({ p10: q(a, 0.1), p50: q(a, 0.5), p90: q(a, 0.9), min: a[0], max: a[a.length - 1], mean: a.reduce((x, y) => x + y, 0) / a.length, ends: a });
     self.postMessage({ type: 'mc', id, live: spread(live), off: spread(off), causes, n: N });
+    if (input.hold) { self.postMessage({ type: 'done', id }); return; }   // new boon picks not entered yet: no forecast until they are
     // forecast to the goal, by gem mode: none (no gem spending), min (smallest amount that makes the goal), all (max every gem upgrade)
     // progress for the banner: which forecast of how many (gem searches run several), and the day being simulated
     let cur = { step: 3, text: 'Forecasting', sim: 0, sims: 0 };
