@@ -6,6 +6,36 @@
   const APP = g.APP = g.APP || {};
   APP.CHANGELOG = [
     {
+      version: '2.3.0',
+      date: '2026-12-10',
+      items: {
+        new: [
+          'Rewards tab: see every reward for the normal and corrupted runs, what you\'ve already earned, and totals by world. You can keep upcoming rewards a surprise, like the game does.',
+          'Before you corrupt, the planner checks your snowflakes and tells you how much Auto Catch to buy first, since it carries over.'
+        ],
+        improved: [
+          'Clearer Playstyle questions about how long the game is open each day.',
+          'Maxed upgrades, training nodes and boons now show a green ✓, and partly levelled ones a gold edge with a progress fill, so it\'s easy to see what\'s left.',
+          'The planning banner now shows how far along it is: which run, day or gem-check forecast it is on (for example "day 5 of 22").',
+          'The Share tab is now Feedback: send your build along with any problems or ideas. The Guide has also been checked and updated.',
+          'Direct links to the Guide, What\'s new and Feedback pages, handy for sharing.',
+          'Highest before event end: results past about Wave 650 are marked as a ballpark, since we don\'t have enough player data there yet. The planner is built to get you every reward, up to Wave 500.',
+          'Upgrade Priority stays up to date when you change settings, update your resources or buy upgrades, without reshuffling while you\'re still buying.',
+          'New Automatic snowflake plan picks the best way to spend snowflakes for your goal, always getting your rewards first.',
+          'New Founder setting: forecasts now account for the 12 h offline limit (24 h for Founders).',
+          'Training tree choice nodes now show which one is locked, and setup lets you simply pick one.'
+        ],
+        fixed: [
+          'The planner no longer recommends upgrades that add nothing just because something they unlock is useful (for example Miner\'s Grit after Shiny Decorations), so forecasts reach your goal sooner.',
+          'Forecasts no longer stop early on late-game builds, and they run about 3× faster.',
+          'While saving for a big upgrade, the planner could suggest a cheaper one with worse value per coin first (for example Vitality before Bigger Body, which gives twice the HP). Cheap upgrades bought while saving now follow value order.',
+          'Late-game forecasts were too pessimistic; Wave 500 estimates are now closer to what players actually reach.',
+          'Training tree: Prospector and Keen Eye need only 3 levels of Strength or Swiftness (was 5), as the game shows.',
+          'Feedback: an empty build (best wave 1, nothing bought) can no longer be sent; the button stays greyed out with a note to enter your build first.'
+        ]
+      }
+    },
+    {
       version: '2.2.3',
       date: '2026-12-10',
       items: {

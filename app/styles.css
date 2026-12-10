@@ -637,3 +637,89 @@ summary:focus-visible{outline-offset:-3px;box-shadow:inset 0 0 0 6px color-mix(i
 .rpx:not([open])>summary{padding-bottom:12px}
 .rpf>label{align-content:start}
 .credits a{color:var(--goldT);text-decoration:underline;text-underline-offset:2px}
+.livewarn{color:var(--goldT);font-weight:600;line-height:1.35}
+/* the live-hours note takes a full row of the form; dense flow lets the next fields fill the row beside the box */
+.form{grid-auto-flow:row dense}
+.form>.livewarn{grid-column:1/-1;margin:-4px 0 0}
+.form>label{align-content:end}   /* boxes line up along a row even when one label wraps */
+.rpf>label{align-content:start}
+/* Maxed vs partly levelled. Maxed: solid green with a ✓. Partly levelled: gold edge and a gold fill or bar that shows
+   how far along it is. Shape cues (✓, fill, bar) carry the meaning as well as colour. */
+.node.mx .bx{background:#2e7d32;border-color:#8ff08a;box-shadow:inset 0 0 0 2px #0b2a10}
+.node.mx .lv{background:#1f9d4a;color:#03170a;border-color:#8ff08a}
+.node.pt .bx{background:linear-gradient(to top,rgba(214,179,106,.6) var(--p),var(--node) var(--p));border-color:#d6b36a;box-shadow:none}
+.node.pt .lv{border-color:#d6b36a}
+.ur.full{box-shadow:inset 4px 0 0 var(--green)}
+.ur.full .ust input{border-color:var(--green);color:var(--goodT);font-weight:700}
+.ur.pt{box-shadow:inset 4px 0 0 var(--gold)}
+.ur.pt .ust input{border-color:var(--gold)}
+.upr{height:5px;max-width:200px;margin-top:6px;background:var(--well);border:1px solid var(--edge);border-radius:3px;overflow:hidden}
+.upr i{display:block;height:100%;width:var(--p);background:var(--gold)}
+.boon.bmx{box-shadow:inset 0 0 0 2px var(--green)}
+.boon .bn span.mx{font-weight:700}
+/* Rewards tab: wave panels like the game's reward list, totals per world beside them */
+.rwp .shh{align-items:center;flex-wrap:wrap;gap:10px}
+.rwrun{margin:0;flex:0 1 280px}
+.rwcols{display:grid;gap:16px;align-items:start}
+@media(min-width:900px){.rwcols{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.rwtot{position:sticky;top:calc(var(--topH,160px) + 12px);max-height:calc(100vh - var(--topH,160px) - 24px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}}
+@media(max-width:899px){.rwtot{order:-1}}
+.rwlist{display:grid;gap:14px}
+.rwv{border:2px solid var(--edge);border-radius:8px;background:var(--well);overflow:hidden}
+.rwv.got{border-color:var(--green)}
+.rwv.nx{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent)}
+.rwt{display:flex;align-items:center;gap:10px;padding:8px 12px;font:700 calc(17px*var(--fs,1)) var(--tf);border-bottom:2px solid var(--edge)}
+.rwtag{margin-left:auto;font-size:calc(13px*var(--fs,1));padding:2px 8px;border-radius:10px}
+.rwtag.ok{background:var(--green);color:#03170a}
+.rwtag.nx{background:var(--gold);color:#241800}
+.rwg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}
+.rwh{text-align:center;font-size:calc(13px*var(--fs,1));color:var(--mute);background:var(--panel2);border-radius:4px;padding:3px}
+.rwh.s3{grid-column:1/-1}
+.rwc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;background:var(--panel2);border-radius:4px;text-align:center;min-height:96px;justify-content:center}
+.rwc span{font-size:calc(13px*var(--fs,1));line-height:1.2}
+.rwc.rwq span{color:var(--mute);font-style:italic}
+.rwi{width:44px;height:44px;object-fit:contain;flex:none}
+.rwth{margin:0 0 6px}
+.rwtw{border:2px solid var(--edge);border-radius:8px;background:var(--well);padding:8px 10px;margin-bottom:10px}
+.rwtw h3{margin:0 0 4px;font-size:calc(15px*var(--fs,1))}
+.rwl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rwl li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;padding:3px 0;border-top:1px solid var(--edge)}
+.rwl li:first-child{border-top:0}
+.rwl .rwi{width:30px;height:30px}
+.rwa{text-align:right;font-weight:700;white-space:nowrap}
+.rwa small{display:block;font-weight:500;color:var(--mute);font-size:calc(12px*var(--fs,1))}
+.rwl li.ok .rwa small{color:var(--goodT)}
+@media(min-width:900px) and (max-width:1060px){.tab .lf{display:none}.tab .ls{display:inline}}   /* ten tabs: short labels until there is room */
+
+/* corrupt flyout */
+.cfly .wallet{max-width:22em;margin:10px 0 0}
+.cfly #cf-ac p{margin:10px 0 0}
+.cfbuy{background:var(--panel2);border:2px solid var(--gold);border-radius:8px;padding:10px 12px}
+.cfok{color:var(--goodT)}
+.cfb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cfb .btn{min-height:48px;flex:1 1 14em}
+.rwlk svg,.rwlk img{width:28px;height:28px;opacity:.7}
+.rwtw .dim svg,.rwtw .dim img{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.rwmore{border-style:dashed;padding-bottom:4px}
+.rwmore p{margin:8px 12px}
+.rwth2{margin-top:14px}
+.rwall{border-color:var(--gold)}
+.rwan{margin:0 0 6px}
+.rwan svg,.rwan img{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.spoilsure{margin:10px 0 0;color:var(--goldT);font-weight:600}
+.form label[hidden]{display:none}
+.status .pcnt{font-variant-numeric:tabular-nums;color:var(--ink)}
+.peek{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border-color:var(--gold)}
+.peek p{margin:4px 0 0}
+.peek .btn{min-height:44px}
+.goal .p500{margin:12px 0 4px}
+/* choice pairs: the one not picked is locked */
+.node .bx{position:relative}
+.node .chlk{position:absolute;right:-9px;top:-9px;width:24px;height:24px;filter:drop-shadow(0 1px 0 #000)}
+.node .chlk svg,.node .chlk img{width:24px;height:24px;display:block}
+.node.chl .bx{background:#4a4f66;border-color:#2d2f40}
+.node.chl .bx>svg,.node.chl .bx>img{opacity:.45}
+.node.chl .lv{color:var(--mute)}
+.chnote svg,.chnote img,.chby svg,.chby img{width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-right:2px}
+.sich .btn{min-height:40px;padding:0 12px;white-space:nowrap}
+.sich.chl i{opacity:.5}
+.sich .chby{display:block;color:var(--mute);font-size:calc(12px*var(--fs,1))}
