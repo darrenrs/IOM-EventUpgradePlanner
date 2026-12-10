@@ -161,6 +161,22 @@
   }
   // All candidate purchases. settings.gems === 'none' hides gem bar upgrades.
   // withGated: also return event upgrades still waiting on the passives (marked gated), used only to price snowflakes.
+  // A training node that opens from either of two parents (row 6 from Footwork or Miner's Grit, say) has one route per
+  // parent. Each route becomes its own candidate, so the ranking weighs what the parent levels give as well as their
+  // cost, and the best route wins (it used to take the cheapest, even when that parent's levels were nearly worthless).
+  function treeRoutes(state, id) {
+    const it = EP.items[id]; if (!it || it.kind !== 'tree' || !it.def.req) return null;
+    const u = it.def;
+    if (u.req.any.length < 2 || u.req.any.some(o => EP.rankOf(state, o) >= u.req.lv)) return null;
+    if (prereqs(state, id) === null) return null;   // row not open yet, or the other choice node is taken
+    const routes = [];
+    for (const o of u.req.any) {
+      if (EP.itemMax(state, o) < u.req.lv) continue;
+      const sub = prereqs(state, o, 1); if (!sub) continue;
+      routes.push({ via: o, steps: sub.concat([{ id: o, to: u.req.lv }]) });
+    }
+    return routes.length > 1 ? routes : null;
+  }
   EP.candidates = function (state, settings, withGated) {
     const out = [];
     const byValue = !settings || settings.snowOrder !== 'passives';   // 'value' (default): everything by value, no passives-first rule
@@ -176,10 +192,15 @@
       if (slow[id]) continue;   // passive that would no longer pay back in time
       const max = EP.itemMax(state, id), r = EP.rankOf(state, id);
       if (r >= max) continue;
+      const routes = treeRoutes(state, id);
+      if (routes) {
+        for (const rt of routes) { const steps = rt.steps.concat([{ id, to: r + 1, from: r }]); out.push({ id, key: id + '@' + rt.via, via: rt.via, cur: EP.currencyOf(id), steps, cost: stepsCost(state, steps), rank: r + 1, max, kind: it.kind, name: it.def.name, bundle: true, gated }); }
+        continue;
+      }
       let pre = prereqs(state, id); if (!pre) continue;
       if (it.kind === 'snowEvent' && !gated) pre = snowGate(state).concat(pre);
       const steps = pre.concat([{ id, to: r + 1, from: r }]);
-      out.push({ id, cur: EP.currencyOf(id), steps, cost: stepsCost(state, steps), rank: r + 1, max, kind: it.kind, name: it.def.name, bundle: pre.length > 0, gated });
+      out.push({ id, key: id, cur: EP.currencyOf(id), steps, cost: stepsCost(state, steps), rank: r + 1, max, kind: it.kind, name: it.def.name, bundle: pre.length > 0, gated });
     }
     return out;
   };
@@ -315,9 +336,12 @@
       if (ctx.carryAC && state.run === 'normal' && c.id === 's_autocatch' && lambda.snow) value += ((m.income.snow || 0) - (base.income.snow || 0)) * ctx.horizonH * lambda.snow;
       return Object.assign({}, c, { dFront, dIncome, value, score: c.cost > 0 ? value / c.cost : 0 });
     });
+    const routes = list, best = {};
+    for (const x of routes) if (!best[x.id] || x.score > best[x.id].score) best[x.id] = x;
+    const uniq = routes.filter(x => best[x.id] === x);
     const byCur = {};
-    EP.CURRENCIES.forEach(k => { byCur[k] = list.filter(x => x.cur === k).sort((a, b) => b.score - a.score || a.cost - b.cost); });
-    return { base, list, lambda, byCur };
+    EP.CURRENCIES.forEach(k => { byCur[k] = uniq.filter(x => x.cur === k).sort((a, b) => b.score - a.score || a.cost - b.cost); });
+    return { base, list: uniq, routes, lambda, byCur };
   };
 
   // Shopping list for one currency: buy in score order; save for a better item when it is close.
@@ -411,8 +435,8 @@
           // refresh costs/validity of cached ranking for this currency; value per rank kept from last ranking
           const fresh = EP.candidates(state, cur === 'snow' ? Object.assign({}, settings, { _hoursLeft: maxH - t }) : settings).filter(c => c.cur === cur);
           if (!fresh.length) break;
-          const valueOf = id => { const x = ranked.list.find(r => r.id === id); return x ? x.value : 0; };
-          fresh.forEach(c => { c.value = valueOf(c.id); c.score = c.cost ? c.value / c.cost : 0; });
+          const valueOf = c => { const x = (ranked.routes || ranked.list).find(r => r.key === c.key) || ranked.list.find(r => r.id === c.id); return x ? x.value : 0; };
+          fresh.forEach(c => { c.value = valueOf(c); c.score = c.cost ? c.value / c.cost : 0; });
           fresh.sort((a, b) => b.score - a.score);
           const capOk = c => cur !== 'gemBars' || gemsSpent + c.cost * d.gems.gemsPerBar <= gemCap;
           const top = fresh.find(c => c.value > 1e-6 && capOk(c)); if (!top) break;
