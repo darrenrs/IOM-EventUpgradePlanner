@@ -6,6 +6,15 @@
   const APP = g.APP = g.APP || {};
   APP.CHANGELOG = [
     {
+      version: '2.2.3',
+      date: '2026-12-10',
+      items: {
+        improved: [
+          'Training tree: smarter unlock paths. When the next row can be opened from two different nodes, the planner picks the one that gives you more useful stats.'
+        ]
+      }
+    },
+    {
       version: '2.2.2',
       date: '2026-12-09',
       items: {
