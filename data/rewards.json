@@ -3,101 +3,869 @@
  "normal": [
   {
    "wave": 5,
-   "gems": 100
+   "gems": 100,
+   "items": [
+    [
+     "gems",
+     100,
+     1
+    ],
+    [
+     "skill_bits",
+     15,
+     1
+    ],
+    [
+     "relic_chest",
+     25,
+     1
+    ],
+    [
+     "charge_magnet",
+     30,
+     2
+    ],
+    [
+     "gold_flake_steak",
+     1,
+     3
+    ],
+    [
+     "cosmic_candy",
+     1,
+     4
+    ]
+   ]
   },
   {
    "wave": 10,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     5,
+     1
+    ],
+    [
+     "blue_cow",
+     10,
+     1
+    ],
+    [
+     "item_chest",
+     50,
+     1
+    ],
+    [
+     "fuel",
+     10,
+     2
+    ],
+    [
+     "sushi",
+     10,
+     3
+    ],
+    [
+     "frogspawn",
+     1,
+     4
+    ]
+   ]
   },
   {
    "wave": 15,
-   "gems": 150
+   "gems": 150,
+   "items": [
+    [
+     "gems",
+     150,
+     1
+    ],
+    [
+     "lootbug_sticker",
+     1,
+     1
+    ],
+    [
+     "relic_chest",
+     50,
+     1
+    ],
+    [
+     "chaos_totem",
+     30,
+     2
+    ],
+    [
+     "yummy_pizza",
+     5,
+     3
+    ],
+    [
+     "lootbug_lantern",
+     1,
+     4
+    ]
+   ]
   },
   {
    "wave": 20,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "blue_cow",
+     20,
+     1
+    ],
+    [
+     "skill_bits",
+     25,
+     1
+    ],
+    [
+     "item_chest",
+     75,
+     1
+    ],
+    [
+     "charge_magnet",
+     60,
+     2
+    ],
+    [
+     "rainbow_lollipop",
+     20,
+     3
+    ],
+    [
+     "gold_flake_steak",
+     2,
+     4
+    ]
+   ]
   },
   {
    "wave": 25,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     10,
+     1
+    ],
+    [
+     "freebie_sticker",
+     1,
+     1
+    ],
+    [
+     "mythic_chest",
+     1,
+     1
+    ],
+    [
+     "fuel",
+     20,
+     2
+    ],
+    [
+     "lootbug_lantern",
+     1,
+     3
+    ],
+    [
+     "cosmic_candy",
+     2,
+     4
+    ]
+   ]
   },
   {
    "wave": 30,
-   "gems": 200
+   "gems": 200,
+   "items": [
+    [
+     "gems",
+     200,
+     1
+    ],
+    [
+     "skill_bits",
+     40,
+     1
+    ],
+    [
+     "item_chest",
+     125,
+     1
+    ],
+    [
+     "charge_magnet",
+     100,
+     2
+    ],
+    [
+     "sushi",
+     30,
+     3
+    ],
+    [
+     "lootbug_lantern",
+     2,
+     4
+    ]
+   ]
   },
   {
    "wave": 35,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "blue_cow",
+     40,
+     1
+    ],
+    [
+     "gem_sticker",
+     2,
+     1
+    ],
+    [
+     "relic_chest",
+     75,
+     1
+    ],
+    [
+     "fuel",
+     40,
+     2
+    ],
+    [
+     "yummy_pizza",
+     10,
+     3
+    ],
+    [
+     "frogspawn",
+     2,
+     4
+    ]
+   ]
   },
   {
    "wave": 40,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     15,
+     1
+    ],
+    [
+     "skill_bits",
+     60,
+     1
+    ],
+    [
+     "item_chest",
+     150,
+     1
+    ],
+    [
+     "hamburger",
+     2,
+     2
+    ],
+    [
+     "buttery_lobster",
+     1,
+     3
+    ],
+    [
+     "cosmic_candy",
+     3,
+     4
+    ]
+   ]
   },
   {
    "wave": 45,
-   "gems": 250
+   "gems": 250,
+   "items": [
+    [
+     "gems",
+     250,
+     1
+    ],
+    [
+     "lootbug_sticker",
+     1,
+     1
+    ],
+    [
+     "relic_chest",
+     100,
+     1
+    ],
+    [
+     "charge_magnet",
+     125,
+     2
+    ],
+    [
+     "rainbow_lollipop",
+     40,
+     3
+    ],
+    [
+     "gold_flake_steak",
+     3,
+     4
+    ]
+   ]
   },
   {
    "wave": 50,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     25,
+     1
+    ],
+    [
+     "seasonal_miner_skin",
+     1,
+     1
+    ],
+    [
+     "seasonal_lootbug_skin",
+     1,
+     1
+    ],
+    [
+     "mythic_chest",
+     2,
+     2
+    ],
+    [
+     "sushi",
+     100,
+     3
+    ],
+    [
+     "frogspawn",
+     3,
+     4
+    ]
+   ]
   },
   {
    "wave": 60,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "blue_cow",
+     60,
+     1
+    ],
+    [
+     "skill_bits",
+     80,
+     1
+    ],
+    [
+     "item_chest",
+     175,
+     1
+    ],
+    [
+     "fuel",
+     60,
+     2
+    ],
+    [
+     "gold_flake_steak",
+     3,
+     3
+    ],
+    [
+     "lootbug_lantern",
+     3,
+     4
+    ]
+   ]
   },
   {
    "wave": 70,
-   "gems": 300
+   "gems": 300,
+   "items": [
+    [
+     "gems",
+     300,
+     1
+    ],
+    [
+     "lootbug_sticker",
+     1,
+     1
+    ],
+    [
+     "relic_chest",
+     125,
+     1
+    ],
+    [
+     "starfruit",
+     3,
+     2
+    ],
+    [
+     "buttery_lobster",
+     2,
+     3
+    ],
+    [
+     "frogspawn_sticker",
+     2,
+     4
+    ]
+   ]
   },
   {
    "wave": 80,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     30,
+     1
+    ],
+    [
+     "skill_bits",
+     100,
+     1
+    ],
+    [
+     "item_chest",
+     200,
+     1
+    ],
+    [
+     "charge_magnet",
+     150,
+     2
+    ],
+    [
+     "frogspawn",
+     2,
+     3
+    ],
+    [
+     "cosmic_candy",
+     4,
+     4
+    ]
+   ]
   },
   {
    "wave": 90,
-   "gems": 350
+   "gems": 350,
+   "items": [
+    [
+     "gems",
+     350,
+     1
+    ],
+    [
+     "freebie_sticker",
+     2,
+     1
+    ],
+    [
+     "relic_chest",
+     150,
+     1
+    ],
+    [
+     "fuel",
+     80,
+     2
+    ],
+    [
+     "yummy_pizza",
+     15,
+     3
+    ],
+    [
+     "gold_flake_steak",
+     5,
+     4
+    ]
+   ]
   },
   {
    "wave": 100,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     50,
+     1
+    ],
+    [
+     "divine_chest",
+     1,
+     1
+    ],
+    [
+     "seasonal_bag_skin",
+     1,
+     1
+    ],
+    [
+     "skill_bits",
+     125,
+     2
+    ],
+    [
+     "forbidden_sushi",
+     1,
+     3
+    ],
+    [
+     "candy_sticker",
+     3,
+     4
+    ]
+   ]
   }
  ],
  "corrupted": [
   {
    "wave": 50,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     5,
+     1
+    ],
+    [
+     "freebie_sticker",
+     1,
+     1
+    ],
+    [
+     "relic_chest",
+     200,
+     1
+    ],
+    [
+     "ice_cream",
+     5,
+     2
+    ],
+    [
+     "sushi",
+     150,
+     3
+    ],
+    [
+     "frogurt",
+     2,
+     4
+    ]
+   ]
   },
   {
    "wave": 75,
-   "gems": 400
+   "gems": 400,
+   "items": [
+    [
+     "gift",
+     7,
+     1
+    ],
+    [
+     "gems",
+     400,
+     1
+    ],
+    [
+     "mythic_chest",
+     1,
+     1
+    ],
+    [
+     "yummy_pizza",
+     1,
+     2
+    ],
+    [
+     "gold_flake_steak",
+     3,
+     3
+    ],
+    [
+     "frogspawn",
+     2,
+     4
+    ]
+   ]
   },
   {
    "wave": 100,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     10,
+     1
+    ],
+    [
+     "skill_bits",
+     200,
+     1
+    ],
+    [
+     "buttery_lobster",
+     2,
+     1
+    ],
+    [
+     "lasagna",
+     10,
+     2
+    ],
+    [
+     "gem_sticker",
+     2,
+     3
+    ],
+    [
+     "mythic_chest",
+     5,
+     4
+    ]
+   ]
   },
   {
    "wave": 150,
-   "gems": 800
+   "gems": 800,
+   "items": [
+    [
+     "gift",
+     15,
+     1
+    ],
+    [
+     "gems",
+     800,
+     1
+    ],
+    [
+     "item_chest",
+     500,
+     1
+    ],
+    [
+     "charge_magnet",
+     300,
+     2
+    ],
+    [
+     "sushi_sticker",
+     3,
+     3
+    ],
+    [
+     "cosmic_candy",
+     3,
+     4
+    ]
+   ]
   },
   {
    "wave": 200,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     20,
+     1
+    ],
+    [
+     "freebie_sticker",
+     2,
+     1
+    ],
+    [
+     "hamburger",
+     10,
+     1
+    ],
+    [
+     "fuel",
+     400,
+     2
+    ],
+    [
+     "sushi",
+     400,
+     3
+    ],
+    [
+     "lootbug_sticker",
+     5,
+     4
+    ]
+   ]
   },
   {
    "wave": 250,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     25,
+     1
+    ],
+    [
+     "blue_cow",
+     100,
+     1
+    ],
+    [
+     "relic_chest",
+     400,
+     1
+    ],
+    [
+     "rainbow_lollipop",
+     5,
+     2
+    ],
+    [
+     "buttery_lobster",
+     3,
+     3
+    ],
+    [
+     "lootbug_lantern",
+     10,
+     4
+    ]
+   ]
   },
   {
    "wave": 300,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     30,
+     1
+    ],
+    [
+     "skill_bits",
+     400,
+     1
+    ],
+    [
+     "item_chest",
+     750,
+     1
+    ],
+    [
+     "freebie_sticker",
+     3,
+     2
+    ],
+    [
+     "lootbug_lantern",
+     3,
+     3
+    ],
+    [
+     "frogurt",
+     10,
+     4
+    ]
+   ]
   },
   {
    "wave": 400,
-   "gems": 2500
+   "gems": 2500,
+   "items": [
+    [
+     "gift",
+     40,
+     1
+    ],
+    [
+     "gems",
+     2500,
+     1
+    ],
+    [
+     "relic_chest",
+     1000,
+     1
+    ],
+    [
+     "gem_sticker",
+     3,
+     2
+    ],
+    [
+     "forbidden_sushi",
+     1,
+     3
+    ],
+    [
+     "frogspawn",
+     5,
+     4
+    ]
+   ]
   },
   {
    "wave": 500,
-   "gems": 0
+   "gems": 0,
+   "items": [
+    [
+     "gift",
+     50,
+     1
+    ],
+    [
+     "divine_chest",
+     1,
+     1
+    ],
+    [
+     "gold_flake_steak",
+     2,
+     1
+    ],
+    [
+     "fuel",
+     1000,
+     2
+    ],
+    [
+     "frogspawn",
+     5,
+     3
+    ],
+    [
+     "cosmic_candy",
+     10,
+     4
+    ]
+   ]
   }
  ],
  "notes": {
@@ -107,5 +875,149 @@
  "defaultGoal": {
   "run": "normal",
   "wave": 100
- }
+ },
+ "_itemsDoc": "Reward items per wave, as the game's reward panel shows them: World 1 gives three rewards, Worlds 2, 3 and 4 one each. [id, amount, world]. Sprites are app/img/rewards/<id>.png, cut from player screenshots (to be replaced with higher resolution ones).",
+ "itemNames": {
+  "gems": {
+   "one": "Gem",
+   "many": "Gems"
+  },
+  "skill_bits": {
+   "one": "Skill Bit",
+   "many": "Skill Bits"
+  },
+  "relic_chest": {
+   "one": "Relic Chest",
+   "many": "Relic Chests"
+  },
+  "charge_magnet": {
+   "one": "Charge Magnet",
+   "many": "Charge Magnets"
+  },
+  "gold_flake_steak": {
+   "one": "Gold Flake Steak",
+   "many": "Gold Flake Steak"
+  },
+  "cosmic_candy": {
+   "one": "Cosmic Candy",
+   "many": "Cosmic Candy"
+  },
+  "gift": {
+   "one": "Gift",
+   "many": "Gifts"
+  },
+  "blue_cow": {
+   "one": "Blue Cow",
+   "many": "Blue Cows"
+  },
+  "item_chest": {
+   "one": "Item Chest",
+   "many": "Item Chests"
+  },
+  "fuel": {
+   "one": "Fuel",
+   "many": "Fuel"
+  },
+  "sushi": {
+   "one": "Sushi",
+   "many": "Sushi"
+  },
+  "frogspawn": {
+   "one": "Frogspawn",
+   "many": "Frogspawn"
+  },
+  "lootbug_sticker": {
+   "one": "Lootbug Sticker",
+   "many": "Lootbug Stickers"
+  },
+  "chaos_totem": {
+   "one": "Chaos Totem",
+   "many": "Chaos Totems"
+  },
+  "yummy_pizza": {
+   "one": "Yummy Pizza",
+   "many": "Yummy Pizzas"
+  },
+  "lootbug_lantern": {
+   "one": "Lootbug Lantern",
+   "many": "Lootbug Lanterns"
+  },
+  "rainbow_lollipop": {
+   "one": "Rainbow Lollipop",
+   "many": "Rainbow Lollipops"
+  },
+  "freebie_sticker": {
+   "one": "Freebie Sticker",
+   "many": "Freebie Stickers"
+  },
+  "mythic_chest": {
+   "one": "Mythic Chest",
+   "many": "Mythic Chests"
+  },
+  "gem_sticker": {
+   "one": "Gem Sticker",
+   "many": "Gem Stickers"
+  },
+  "hamburger": {
+   "one": "Hamburger",
+   "many": "Hamburgers"
+  },
+  "buttery_lobster": {
+   "one": "Buttery Lobster",
+   "many": "Buttery Lobsters"
+  },
+  "seasonal_miner_skin": {
+   "one": "Seasonal Miner Skin",
+   "many": "Seasonal Miner Skins",
+   "noCount": true
+  },
+  "seasonal_lootbug_skin": {
+   "one": "Seasonal Lootbug Skin",
+   "many": "Seasonal Lootbug Skins"
+  },
+  "starfruit": {
+   "one": "Starfruit",
+   "many": "Starfruit"
+  },
+  "frogspawn_sticker": {
+   "one": "Frogspawn Sticker",
+   "many": "Frogspawn Stickers"
+  },
+  "divine_chest": {
+   "one": "Divine Chest",
+   "many": "Divine Chests"
+  },
+  "seasonal_bag_skin": {
+   "one": "Seasonal Bag Skins",
+   "many": "Seasonal Bag Skins",
+   "noCount": true
+  },
+  "forbidden_sushi": {
+   "one": "Forbidden Sushi",
+   "many": "Forbidden Sushi"
+  },
+  "candy_sticker": {
+   "one": "Candy Sticker",
+   "many": "Candy Stickers"
+  },
+  "ice_cream": {
+   "one": "Ice Cream",
+   "many": "Ice Cream"
+  },
+  "frogurt": {
+   "one": "Frogurt",
+   "many": "Frogurt"
+  },
+  "lasagna": {
+   "one": "Lasagna",
+   "many": "Lasagna"
+  },
+  "sushi_sticker": {
+   "one": "Sushi Sticker",
+   "many": "Sushi Stickers"
+  }
+ },
+ "_corruptedDoc": "Corrupted-run rewards transcribed from the wiki's Corrupted Event Rewards panels (W50-W500); gem amounts match the gems field. In game, after the corrupted run starts only the rewards up to W250 are listed; later ones appear one at a time as you reach the last shown.",
+ "corruptedRevealUpTo": 200,
+ "_revealDoc": "With 'keep rewards a surprise', the corrupted list shows waves up to corruptedRevealUpTo (or your best wave) plus the next one, so W50-W250 at first, like the game."
 }

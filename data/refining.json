@@ -59,12 +59,12 @@
     }
   ],
   "tierWeights": {
-    "_doc": "Spawn odds from 5,232 ores (bars made x ores per bar) across two offline summaries and an 18-min live run, Sit's corrupted save. Normal run uses t1-t4 only.",
-    "t1": 47.9,
-    "t2": 21.4,
-    "t3": 14.7,
-    "t4": 8.2,
-    "t5": 7.9
+    "_doc": "Spawn odds per tier, from 7,570 ores mined: 5,232 across two offline summaries and an 18-min live run (Sit's corrupted save), plus two offline summaries at W305 corrupted, 1,784 in 46m 34s and 549 in 15m 33s (ores shown + bars x ore per bar). Normal run uses t1-t4 only, renormalised.",
+    "t1": 47.0,
+    "t2": 21.9,
+    "t3": 14.3,
+    "t4": 8.6,
+    "t5": 8.3
   },
   "autoMine": {
     "_doc": "One Auto Mine roll when a node spawns (confirmed by the developer note and data: live 477 ores in 18 min vs 467 predicted; offline 1h45m 2,854 vs ~2,660; fresh save 53 vs 48).",

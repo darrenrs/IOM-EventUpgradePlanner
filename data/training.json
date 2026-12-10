@@ -115,7 +115,7 @@
     "any": [
      "strength"
     ],
-    "lv": 5
+    "lv": 3
    }
   },
   {
@@ -136,7 +136,7 @@
     "any": [
      "swiftness"
     ],
-    "lv": 5
+    "lv": 3
    }
   },
   {
@@ -860,5 +860,6 @@
     "lv": 5
    }
   }
- ]
+ ],
+ "_reqDoc": "Row 3: Prospector and Keen Eye need 3 levels of Strength / Swiftness, Toughness and Precision need 5 (in-game connector labels, Dec 9 recording)."
 }
