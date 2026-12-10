@@ -49,6 +49,12 @@
     const b = EP.data.boons.boons, pool = b.reduce((a, x) => a + x.max, 0), owned = b.reduce((a, x) => a + Math.min((state.boons || {})[x.id] || 0, x.max), 0);
     return owned >= pool ? Math.max(0, EP.boonPicksEarned(state) - pool) : 0;
   };
+  // Picks earned but not entered as boon levels (the pool isn't full yet): usually a best wave raised without adding
+  // the boons picked on the way. The forecast places them as it places future picks.
+  EP.unplacedBoonPicks = function (state) {
+    const b = EP.data.boons.boons, pool = b.reduce((a, x) => a + x.max, 0), owned = b.reduce((a, x) => a + Math.min((state.boons || {})[x.id] || 0, x.max), 0);
+    return Math.max(0, Math.min(EP.boonPicksEarned(state), pool) - owned);
+  };
   EP.treeActive = function (state) {
     const t = state.tree || {}, act = {};
     EP.data.training.nodes.slice().sort((a, b) => a.row - b.row).forEach(n => {

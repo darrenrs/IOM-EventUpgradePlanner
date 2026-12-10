@@ -113,6 +113,10 @@ h3{font-size:calc(18px*var(--fs,1));margin:14px 0 6px}
 .upf .t{font-weight:700;line-height:1.25}.upf .t .bdg{vertical-align:1px}
 .upf .w{font-size:calc(14px*var(--fs,1));color:var(--mute)}
 .uprio .br .bn{background:var(--chipN);color:var(--chipNT)}
+.uprio .br.hb{grid-template-columns:24px minmax(0,1fr) auto 4em 4em;align-items:center;min-height:44px}
+.uprio .br.hb>.btn{justify-self:end}
+@media(max-width:600px){.uprio .br.hb{grid-template-columns:24px minmax(0,1fr) auto 4em;grid-template-areas:'n t t b' 'n k c b';row-gap:2px}.uprio .br.hb .bn{grid-area:n}.uprio .br.hb .bt{grid-area:t}.uprio .br.hb .bk{grid-area:k}.uprio .br.hb .bc{grid-area:c}.uprio .br.hb>.btn,.uprio .br.hb>span:last-child{grid-area:b}}
+.br .sbuy{min-height:36px;padding:4px 10px;font-size:calc(14px*var(--fs,1))}
 /* bar-type colours (from the bar sprites): refinery upgrade cards and their Upgrade Priority rows share them */
 :root{--tc-t1:#3a7bea;--tc-t2:#e9dcc6;--tc-t3:#b87a47;--tc-t4:#f0c23d;--tc-t5:#3fbf5a;--tc-gem:#5fd6f0}
 .tc-t1{--tc:var(--tc-t1)}.tc-t2{--tc:var(--tc-t2)}.tc-t3{--tc:var(--tc-t3)}.tc-t4{--tc:var(--tc-t4)}.tc-t5{--tc:var(--tc-t5)}.tc-gem{--tc:var(--tc-gem)}
@@ -255,8 +259,10 @@ textarea{font-family:ui-monospace,monospace;font-size:calc(14px*var(--fs,1));min
 /* plan: Goal, Your run, Forecast, Buy next (two columns wide, one column narrow in that order) */
 .plan{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
 .plan .pc{display:grid;gap:16px;align-content:start}
+.plan .ptop{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.gsh{margin:0 0 8px;align-items:baseline}
 .plan .panel{margin:0}
-@media(max-width:899px){.plan{display:flex;flex-direction:column;align-items:stretch}.plan .pc{display:contents}.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}}
+@media(max-width:899px){.plan{display:flex;flex-direction:column;align-items:stretch}.plan .pc,.plan .ptop{display:contents}.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}}
 .strip{margin-bottom:6px}
 /* fight tab: Your Stats | Enemy Stats, then Run Reach across both */
 .fight{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:stretch}
@@ -320,7 +326,7 @@ em.best{background:#5fd6f0;box-shadow:0 0 0 1px #000}
 .fly{position:fixed;inset:0;z-index:50}
 .fly[hidden]{display:none}
 .fb{position:absolute;inset:0;background:rgba(5,4,10,.6)}
-.fp{position:absolute;left:0;right:0;bottom:0;max-height:85vh;background:var(--panel);border-top:3px solid var(--bord);border-radius:14px 14px 0 0;padding:14px max(16px,3vw) calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto;box-shadow:0 -8px 0 rgba(0,0,0,.3)}
+.fp{position:absolute;left:0;right:0;bottom:0;max-height:88%;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--panel);border-top:3px solid var(--bord);border-radius:14px 14px 0 0;padding:14px max(16px,3vw) calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto;box-shadow:0 -8px 0 rgba(0,0,0,.3)}
 .fp>*{max-width:1240px;margin-left:auto;margin-right:auto}
 .fp .wallet{margin-top:12px}
 /* refinery layout */
@@ -422,6 +428,7 @@ em.best{background:#5fd6f0;box-shadow:0 0 0 1px #000}
 .bdg.buy{background:var(--green);color:#03170a}
 .bdg.pre{background:#2b7a45;color:#eafff0}
 .bdg.save{background:var(--gold);color:#241800}
+.bdg.rdy{background:transparent;border:2px solid var(--green);color:var(--goodT);padding:0 6px}
 .bdg.cor{background:#2f31a0;color:#dfe2ff}
 .ust{display:flex;align-items:center;gap:4px}
 .ust button{width:44px;height:44px;border-radius:8px;border:2px solid var(--bord);background:var(--btn2);color:var(--ink);font-size:calc(22px*var(--fs,1));line-height:1}
@@ -580,7 +587,12 @@ img.px{display:block;width:100%;height:100%;object-fit:contain;image-rendering:p
 .sdots{display:flex;gap:6px;flex-wrap:wrap}
 .sdot{width:10px;height:10px;border-radius:50%;background:var(--chipN)}
 .sdot.done{background:var(--green)}.sdot.on{background:var(--gold);box-shadow:0 0 0 2px var(--bord)}
-.swel{display:grid;gap:8px;max-width:420px;margin-top:12px}
+.swel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:12px;margin-top:12px}
+.swc{display:flex;flex-direction:column;gap:8px;background:var(--panel2);border:2px solid var(--bord);border-radius:8px;padding:12px}
+.swc h3{margin:0;font-size:calc(17px*var(--fs,1))}
+.swc p{margin:0;flex:1}
+.swc .btn{width:100%;min-height:44px}
+.swc.swmain{border-color:var(--gold)}
 .ssec{margin-top:14px;padding-top:12px;border-top:1px solid var(--edge)}
 .ssec:first-child{margin-top:4px;border-top:0;padding-top:0}
 .ssh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
@@ -723,3 +735,92 @@ summary:focus-visible{outline-offset:-3px;box-shadow:inset 0 0 0 6px color-mix(i
 .sich .btn{min-height:40px;padding:0 12px;white-space:nowrap}
 .sich.chl i{opacity:.5}
 .sich .chby{display:block;color:var(--mute);font-size:calc(12px*var(--fs,1))}
+.btn{white-space:nowrap}
+/* check-in card */
+.ckin .hh{flex-wrap:wrap;gap:6px 10px}
+.ckin .cksince{margin-left:auto}
+.ckin.due{border-color:var(--gold)}
+.ckin.late{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.cklate{color:var(--redT);font-weight:700}
+.ckhints{margin:10px 0 0;padding-left:18px}
+.ckhints li{margin:3px 0}
+.linkb{background:none;border:0;padding:0;color:var(--goldT);text-decoration:underline;font:inherit;cursor:pointer}
+.goal.hold .callout{margin:6px 0 0}
+/* while a flyout is open the page behind it can't scroll (iOS scrolled the page instead of the panel) */
+html.flylock,html.flylock body{overflow:hidden}
+html.flylock body{position:fixed;left:0;right:0;width:100%}
+/* check-in steps on small screens */
+.ckstep[hidden]{display:none}
+.cknav{display:flex;gap:8px;margin-top:12px}
+.cknav .btn{flex:1 1 0;min-height:48px}
+.ckdots{font-size:calc(13px*var(--fs,1));color:var(--mute);margin:0 0 6px}
+.fp.kbtop{top:0;bottom:auto;max-height:52%;border-top:0;border-bottom:3px solid var(--bord);border-radius:0 0 14px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));box-shadow:0 8px 0 rgba(0,0,0,.3)}
+
+/* Stats tab: Refinery / Training / Snowflakes cards */
+.sct tr.tot td{border-top:2px solid var(--bord)}
+.sct td:first-child{white-space:nowrap}
+.sct td{padding:4px 4px}
+.sc-tr .kv,.sc-sn .kv{grid-template-columns:1fr 1fr}
+.sc-tr .kv b,.sc-sn .kv b{white-space:normal}
+.sfd{margin-top:10px}
+.sfd summary{cursor:pointer;color:var(--mute);font-size:calc(14px*var(--fs,1));min-height:32px;display:flex;align-items:center}
+.sfd .note{margin-top:6px}
+.sc-gf .kv{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sc-gf .kv b{white-space:normal}
+@media(max-width:480px){.sc-gf .kv{grid-template-columns:1fr 1fr}}
+.flyhelp{margin:8px 0;padding:10px 12px;border:2px solid var(--gold);border-radius:8px;background:var(--panel2);font-size:calc(14px*var(--fs,1))}
+.flyhelp>b{display:block;margin-bottom:4px}
+.flyhelp p,.flyhelp ul{margin:6px 0}
+.flyhelp .btn{display:block;margin-top:8px;min-height:36px}
+.gnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.gnav .btn{min-height:36px;padding:4px 10px;font-size:calc(14px*var(--fs,1));display:inline-flex;align-items:center;gap:6px}
+.gnav .btn i,.gh i{width:20px;height:20px;display:inline-block;flex:none}
+.gnav .btn i img,.gnav .btn i svg,.gh i img,.gh i svg{width:20px;height:20px;display:block}
+.gh{display:flex;align-items:center;gap:8px}
+.gh i,.gh i img,.gh i svg{width:24px;height:24px}
+.guide .panel:focus{outline:none}
+.snowpl{margin:-2px 0 12px}
+/* Plan tab Upgrade Priority: upgrades indented under their section; detail line = cost, then gains */
+.bns .buy{margin-left:12px}
+.bns .bnt+.buy{margin-left:12px}
+.gl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:calc(14px*var(--fs,1));margin-top:3px}
+.gl i{width:16px!important;height:16px!important;display:inline-block!important;flex:none}
+.gl i img,.gl i svg{width:16px;height:16px;display:block}
+.gl .gc,.gl .gg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gl .gc{font-weight:700;color:var(--ink)}
+.gl .gg{color:var(--goodT);font-weight:700}
+.gl .gs{color:var(--mute)}
+.fms .fmh{margin:10px 0 0;font-weight:700;font-size:calc(14px*var(--fs,1))}
+.fms .list{margin-top:4px}
+.fbuy{columns:2 15em;column-gap:24px}
+.fbuy li{break-inside:avoid}
+.scs{display:block;color:var(--mute);font-size:calc(12px*var(--fs,1));margin-left:22px;line-height:1.1}
+.scm{margin:8px 0 0;font-size:calc(14px*var(--fs,1))}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.mini div{background:var(--panel2);border:2px solid var(--bord);border-radius:6px;padding:4px 6px;text-align:center}
+.mini b{display:block;font-size:calc(15px*var(--fs,1));white-space:nowrap}
+.mini span{display:block;color:var(--mute);font-size:calc(12px*var(--fs,1));line-height:1.15}
+.sct td:first-child{white-space:normal}
+.ucard .mxd{color:var(--goodT);font-weight:700;white-space:nowrap}
+.btn.bwait{opacity:.45;cursor:not-allowed}
+/* Settings: two even columns; on a phone one column in reading order */
+.setg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.setg .scol{display:grid;gap:16px;align-content:start}
+.setg .panel{margin:0}
+@media(max-width:899px){.setg{display:flex;flex-direction:column}.setg .scol{display:contents}.setg .o1{order:1}.setg .o2{order:2}.setg .o3{order:3}.setg .o4{order:4}.setg .o5{order:5}}
+.form>.fsub{grid-column:1/-1;margin:8px 0 -4px;font:700 calc(15px*var(--fs,1)) var(--tf);color:var(--ink);border-top:1px solid var(--edge);padding-top:10px}
+.form>.fsub:first-child{margin-top:0;border-top:0;padding-top:0}
+.sact{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px 16px}
+.sact>div{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px}
+.sact p{margin:0}
+.prev{align-items:center}
+.form.inorder{grid-auto-flow:row}
+.prev .verdict{display:inline-block;padding:1px 8px;border-radius:10px;font-size:calc(14px*var(--fs,1));font-weight:700}
+/* setup training rows: 4 across, 2, then 1 (by the setup card's width); choice pairs keep together, two side by side */
+.ssec{container-type:inline-size}
+.sgrid.stree{grid-template-columns:minmax(0,1fr)}
+@container (min-width:30em){.sgrid.stree{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (min-width:56em){.sgrid.stree{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sgrid.spairs{grid-template-columns:minmax(0,1fr);gap:8px}
+.spair{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:6px;border:1px dashed var(--bord);border-radius:8px}
+@container (min-width:30em){.spair{grid-template-columns:repeat(2,minmax(0,1fr))}}

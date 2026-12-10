@@ -6,6 +6,32 @@
   const APP = g.APP = g.APP || {};
   APP.CHANGELOG = [
     {
+      version: '2.4.0',
+      date: '2026-12-10',
+      items: {
+        new: [
+          'Check in: one button to update your best wave and everything you hold after time away. It shows when you last checked in, turns gold when your check-in interval has passed, and red once you\'ve been away longer than the offline limit.',
+          'Gifts: log the gifts you claim when you check in, and the Stats tab tells you when the next one should be ready.',
+          'Number format: show numbers like the game\'s Standard, Scientific or Engineering notation (Settings → Appearance), and type them in any of these formats.'
+        ],
+        improved: [
+          'Buy buttons appear on every upgrade you can afford, in order, including ones your income since your last check-in should have paid for.',
+          'The Stats tab shows your income, levels bought, what\'s left to max and how many upgrades you\'ll max by event end, for the Refinery, Training and Snowflakes.',
+          'New boon picks from a higher best wave are added before the forecast updates, so it always matches your build.',
+          'Upgrade Priority is easier to read at a glance, and you can change your snowflake plan right on the Snowflakes tab.',
+          'Fully maxed Refinery sections fold away and are marked Maxed.',
+          'The Guide is arranged by tab, with shorter topics and new sections on Privacy and the snowflake priority. Tapping ? in Check in shows help right there.',
+          'Tidier Plan and Settings tabs, and a clearer first-time setup.',
+          'In the corrupted run, coins, snowflakes and every upgrade and tab that shows them use the game\'s corrupted icons.'
+        ],
+        fixed: [
+          'Raising your best wave no longer pushes the forecast later.',
+          'Unlock a Boon costs for corrupted ranks 6 to 10 now match the game.',
+          'Buttons no longer wrap onto two lines on small phones.'
+        ]
+      }
+    },
+    {
       version: '2.3.0',
       date: '2026-12-10',
       items: {

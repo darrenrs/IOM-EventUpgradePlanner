@@ -133,7 +133,8 @@
 
   // Snowflake spending order (player consensus): passive upgrades first. Event upgrades open only once every passive
   // upgrade is maxed, and the first one also buys any missing Snowball, Blizzard and buddies. Items marked
-  // normalRun:false (Blizzard, Coal Sprite) wait for the corrupted run.
+  // normalRun:false wait for the corrupted run: Blizzard (corrupted only) and Coal Sprite (buyable in the normal run,
+  // but pets reset on corruption, so its 3,000 snowflakes aren't worth it before then).
   EP.snowPassivesMaxed = state => EP.data.snowflakes.passive.every(u => EP.rankOf(state, u.id) >= EP.maxRank(u, state.run));
   const snowRunOk = (state, def) => def.normalRun !== false || state.run === 'corrupted';
   // Hours for one more rank of a passive to earn back its snowflake cost at the current snowflake income.
@@ -406,6 +407,12 @@
     if (wallet.ores) for (const t of d.refining.tiers) if (t.nodeHp && wallet.ores[t.id]) wallet.bars[t.id] += Math.floor(wallet.ores[t.id] / t.oresPerBar);
     state.bestWave = Math.max(1, state.bestWave || 1);
     if (state.extraBoonPicks == null) state.extraBoonPicks = EP.extraBoonPicks(state);   // later picks past the pool are counted as they happen
+    // Boon picks follow the best wave: whenever picks earned run ahead of the picks entered (boon levels plus picks past
+    // the full pool), the difference is placed, the same way as every later pick. So a best wave raised without adding
+    // its boons doesn't look like lost picks, and boons entered ahead of the best wave aren't counted twice.
+    const owedPicks = () => EP.boonPicksEarned(state) - (EP.data.boons.boons.reduce((a, x) => a + Math.min(state.boons[x.id] || 0, x.max), 0) + (state.extraBoonPicks || 0));
+    state.boons = Object.assign({}, state.boons);
+    if (owedPicks() > 0) EP.assignBoonPicks(state, owedPicks(), null, EP.boonOrder(state, null));
     const S = input.settings, goal = input.goal, coarse = !!input.coarse;
     const useGems = S.gems !== 'none' || input.extraGems > 0;
     const settings = Object.assign({}, S, { _allowGems: useGems });
@@ -495,9 +502,9 @@
       }
       const oldBest = state.bestWave;
       if (w > oldBest) {
-        const bosses = Math.floor(Math.max(0, w - 1) / d.core.bossEvery) - Math.floor(Math.max(0, oldBest - 1) / d.core.bossEvery);
         state.bestWave = w;
-        if (bosses > 0) EP.assignBoonPicks(state, bosses * EP.runCfg(state).boonsPerBoss, null, ctxBase.boonRanking);
+        const owe = owedPicks();
+        if (owe > 0) EP.assignBoonPicks(state, owe, null, ctxBase.boonRanking);
         claimRewards();
       }
       // buddies level up

@@ -8,7 +8,7 @@
       v: 1, save: s,
       wallet: { coins: 0, snow: 0, gems: 0, ores: { t1: 0, t2: 0, t3: 0, t4: 0, t5: 0 }, bars: { t1: 0, t2: 0, t3: 0, t4: 0, t5: 0, gem: 0 } },
       settings: { goal: 'normal100', goalPinned: false, liveHours: 4, checkInH: 6, gems: 'none', gemCustom: 0, catchByHand: true, tapNodes: true, snowOrder: 'auto', snowV2: true, founder: false, rwReveal: 'game', rwWorlds: 4,
-        look: { theme: 'event', textSize: 1, font: 'atkinson', contrast: false, cvd: false, motion: 'system', spacing: false } },
+        look: { theme: 'event', textSize: 1, font: 'atkinson', contrast: false, cvd: false, motion: 'system', spacing: false, numFmt: 'standard' } },
       ui: { tab: 'plan' }, setupDone: false
     };
   };
@@ -125,6 +125,7 @@
     const st = S.settings;
     const share = Math.min(1, Math.max(0, (+st.liveHours || 0) / 24));
     return {
+      hold: S.setupDone && EP.unplacedBoonPicks(S.save) > 0,
       state: S.save, wallet: S.wallet, hoursLeft: APP.hoursLeft(S, now),
       goal: Object.assign({}, APP.goalSpec(S)),
       settings: { share, checkInH: Math.max(0.5, +st.checkInH || 6), gems: st.gems, gemCustom: Math.max(0, +st.gemCustom || 0), manualCatch: st.catchByHand ? share : 0,
