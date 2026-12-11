@@ -283,26 +283,34 @@ textarea{font-family:ui-monospace,monospace;font-size:calc(14px*var(--fs,1));min
 .g{background:var(--sg)}.y{background:var(--sy)}.r{background:var(--sr)}
 .scroll{overflow-x:auto;max-width:100%}
 .wave-context{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;color:var(--mute);font-size:calc(14px*var(--fs,1))}
-.wave-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0;--wave-low:color-mix(in srgb,var(--well) 78%,var(--cyan))}
-.wave-charts section{min-width:0;padding:12px;background:var(--well);border:1px solid var(--edge);border-radius:8px}
-.wave-charts h3{margin:0 0 12px}
-.wave-tiles,.wave-bars{list-style:none;padding:0;margin:0;font-size:calc(14px*var(--fs,1));font-variant-numeric:tabular-nums}
-.wave-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,5em),1fr));gap:9px 4px}
-.wave-tiles li{text-align:center}
-.wave-tiles i{display:block;height:1.5em;margin-bottom:3px;border-radius:4px;background:color-mix(in srgb,var(--cyan) var(--intensity),var(--wave-low))}
-.wave-scale{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--mute);font-size:calc(13px*var(--fs,1))}
-.wave-scale i{width:6em;height:7px;border-radius:4px;background:linear-gradient(to right,var(--wave-low),var(--cyan))}
-.wave-bars{display:grid;gap:5px}
-.wave-axis{display:flex;justify-content:space-between;margin:6px calc(8ch + 6px) 0;padding-top:3px;border-top:1px solid var(--edge);font-size:calc(14px*var(--fs,1));color:var(--mute);font-variant-numeric:tabular-nums}
-.wave-bars li{display:grid;grid-template-columns:8ch minmax(0,1fr) 8ch;align-items:center;gap:6px}
-.wave-bars b{text-align:right}
-.wave-track,.wave-track i{display:block;height:.65em;border-radius:2px}
-.wave-track{background:var(--track)}
-.wave-track i{min-width:1px;background:var(--cyan)}
+.fight .f3{--wave-low:#23394a;--wave-high:#8ae2ee}
+:root[data-cvd=mono] .fight .f3{--wave-low:#333;--wave-high:#eee}
+.wave-scroll{overflow-x:auto;margin-top:10px}
+.wave-grid{width:100%;min-width:29em;table-layout:fixed;border-collapse:collapse;font-size:calc(14px*var(--fs,1));font-variant-numeric:tabular-nums;--square:2.4em;--plot-inset:12px}
+.wave-range-col{width:6em}
+.wave-square-col{width:calc(var(--square) + 4px)}
+.wave-cumulative-col{width:7em}
+.wave-grid th,.wave-grid td{padding:0;text-align:center}
+.wave-grid thead th{vertical-align:bottom;padding-bottom:5px;color:var(--mute)}
+.wave-grid tbody tr{height:calc(var(--square) + 4px);border-top:1px solid var(--edge)}
+.wave-grid tbody th{text-align:left;font-weight:400}
+.wave-king,.wave-square{display:inline-grid;place-items:center;vertical-align:middle;width:var(--square);height:var(--square)}
+.wave-king .px{width:85%;height:85%}
+.wave-square{border-radius:4px;background:color-mix(in srgb,var(--wave-high) var(--intensity),var(--wave-low));color:var(--number);font-weight:700}
+.wave-grid .wave-cumulative{text-align:right}
+.wave-pmf-heading{font-weight:700}
+.wave-axis{display:flex;justify-content:space-between;margin:0 var(--plot-inset);font-size:.86em;font-weight:400}
+.wave-plot{position:relative}
+.wave-plot>div{position:absolute;inset:0 var(--plot-inset);border-inline:1px solid var(--edge)}
+.wave-plot svg{display:block;width:100%;height:100%;overflow:visible}
+.wave-plot line{stroke:var(--cyan);stroke-width:2}
+.wave-plot circle{fill:var(--cyan);stroke:var(--panel);stroke-width:1}
+.wave-scale{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--mute);font-size:calc(13px*var(--fs,1))}
+.wave-scale i{width:5em;height:7px;border-radius:4px;background:linear-gradient(to right,var(--wave-low),var(--wave-high))}
+@media(max-width:600px){.wave-grid{--square:2em;--plot-inset:6px;min-width:25em;font-size:calc(12px*var(--fs,1))}.wave-range-col{width:4.8em}.wave-cumulative-col{width:6.1em}}
 .wave-summary{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0;padding-top:12px;border-top:1px solid var(--edge);font-variant-numeric:tabular-nums}
 .wave-summary dt{font-size:calc(14px*var(--fs,1));color:var(--mute)}
 .wave-summary dd{margin:0;font-size:calc(18px*var(--fs,1));font-weight:700}
-@media(max-width:650px){.wave-charts{grid-template-columns:minmax(0,1fr)}}
 
 /* resources held strip (like the game's top bar) */
 .held .hh,.fp .hh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}

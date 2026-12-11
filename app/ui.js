@@ -779,31 +779,55 @@
       const low = 5 * Math.floor((wave - 1) / 5) + 1;
       let group = groups[groups.length - 1];
       if (!group || group.low !== low) {
-        group = { low, high: low + 4, probability: 0 };
+        group = { low, high: low + 4, waves: Array(5).fill(0), probability: 0, cumulative: 0 };
         groups.push(group);
       }
-      group.probability += probability(count.live, count.off);
+      const mass = probability(count.live, count.off);
+      group.waves[wave - low] = mass;
+      group.probability += mass;
+      group.cumulative = cumulative;
     }
     return { groups, runs, min: waves[0], q1: quartiles[0], p50: quartiles[1], q3: quartiles[2], max: waves[waves.length - 1] };
   }
 
   function finishWaveCharts(q) {
-    const peak = Math.max(...q.groups.map(group => group.probability));
+    const groups = q.groups;
+    const peakWave = Math.max(...groups.map(group => Math.max(...group.waves)));
+    const peakGroup = Math.max(...groups.map(group => group.probability));
     const percent = p => p < 0.0001 ? '&lt;0.01%' : Math.round((p + Number.EPSILON) * 10000) / 100 + '%';
-    const tiles = [], bars = [];
-    for (const group of q.groups) {
-      const range = group.low + '–' + group.high;
-      const chance = percent(group.probability);
-      const intensity = (100 * group.probability / peak) + '%';
-      tiles.push('<li title="Waves ' + range + ' · ' + chance + '"><i style="--intensity:' + intensity + '"></i>' + range + '</li>');
-      bars.push('<li><span>' + range + '</span><span class="wave-track"><i style="width:' + intensity + '"></i></span><b>' + chance + '</b></li>');
+
+    // The plot spans the table body. Its points sit at the centers of the equal-height range rows.
+    const marks = [];
+    let previous;
+    for (const [index, group] of groups.entries()) {
+      const x = (100 * group.probability / peakGroup) + '%';
+      const y = (100 * (index + 0.5) / groups.length) + '%';
+      if (previous && previous.high + 1 === group.low) {
+        marks.push('<line x1="' + previous.x + '" y1="' + previous.y + '" x2="' + x + '" y2="' + y + '"/>');
+      }
+      marks.push('<circle cx="' + x + '" cy="' + y + '" r="3.5"><title>Waves ' + group.low + '–' + group.high + ' · ' + percent(group.probability) + '</title></circle>');
+      previous = { x, y, high: group.high };
     }
+    const plot = '<td rowspan="' + groups.length + '" class="wave-plot"><div><svg aria-hidden="true">' + marks.join('') + '</svg></div></td>';
+    const rows = groups.map((group, index) => {
+      const cells = group.waves.map((mass, offset) => {
+        if (!mass) return '<td></td>';
+        const wave = group.low + offset, intensity = mass / peakWave;
+        return '<td><span class="wave-square" style="--intensity:' + (100 * intensity) + '%;--number:' + (intensity < 0.45 ? 'white' : '#091521') +
+          '" title="Wave ' + wave + ' · ' + percent(mass) + '">' + wave + '<span class="sr"> · ' + percent(mass) + '</span></span></td>';
+      }).join('');
+      return '<tr><th scope="row">' + group.low + '–' + group.high + '<span class="sr"> · ' + percent(group.probability) + ' of finishes</span></th>' +
+        cells + (index === 0 ? plot : '') + '<td class="wave-cumulative">' + percent(group.cumulative) + '</td></tr>';
+    }).join('');
     const summary = [['Min', q.min], ['Q1', q.q1], ['Median', q.p50], ['Q3', q.q3], ['Max', q.max]];
     return '<div class="wave-context"><span>' + int(q.runs) + ' simulated runs</span><span>Your best <b>W' + (S.save.bestWave || 1) + '</b></span></div>' +
-      '<div class="wave-charts"><section><h3>Finish wave distribution</h3><ul class="wave-tiles">' + tiles.join('') + '</ul>' +
-      '<div class="wave-scale"><span>0%</span><i></i><span>' + percent(peak) + '</span></div></section>' +
-      '<section><h3>Probability by wave range</h3><ul class="wave-bars">' + bars.join('') + '</ul>' +
-      '<div class="wave-axis" aria-hidden="true"><span>0%</span><span>' + percent(peak) + '</span></div></section></div>' +
+      '<div class="wave-scroll"><table class="wave-grid"><caption class="sr">Finish waves, probability per five-wave range, and cumulative share of finishes</caption>' +
+      '<colgroup><col class="wave-range-col"><col span="5" class="wave-square-col"><col><col class="wave-cumulative-col"></colgroup>' +
+      '<thead><tr><th scope="col"><span class="sr">Wave range</span></th><th colspan="4"></th>' +
+      '<th scope="col"><span class="wave-king" role="img" aria-label="Snow King" title="Snow King · every fifth wave">' + APP.icon('snowking') + '</span></th>' +
+      '<th scope="col" class="wave-pmf-heading">PMF <span class="wave-axis"><span>0%</span><span>' + percent(peakGroup) + '</span></span></th>' +
+      '<th scope="col" class="wave-cumulative" title="Chance of finishing at or below the last wave in this range">Cumulative</th></tr></thead><tbody>' + rows +
+      '</tbody></table></div><div class="wave-scale">Chance per wave <span>0%</span><i></i><span>' + percent(peakWave) + '</span></div>' +
       '<dl class="wave-summary">' + summary.map(([name, wave]) => '<div><dt>' + name + '</dt><dd>W' + wave + '</dd></div>').join('') + '</dl>';
   }
   function renderFight() {
@@ -1423,7 +1447,7 @@
       ['forecast', 'Forecast', '<p>When you\'ll likely reach your goal if you follow the plan and play as your Playstyle settings say.</p><ul class="list"><li>It\'s an estimate: keep checking in and it stays close.</li><li>Built to get you every reward up to <b>Wave 500</b>. Past about <b>Wave 650</b> there isn\'t enough player data yet, so those numbers are a ballpark, marked with ~.</li></ul>'],
       ['corrupt', 'Corruption', '<p>At Wave 100 in the normal run you can corrupt. The normal run has no rewards past Wave 100, so corrupt soon after. Your goal becomes Wave 500.</p><ul class="list"><li><b>Resets</b>: refinery, training tree, boons, snowflake upgrades (except Auto Catch), pets, coins, snowflakes and bars.</li><li><b>Kept</b>: gems, gem bars and gem upgrades.</li><li><b>Before you corrupt</b>: <b>Corrupt my run</b> asks for your snowflakes and shows how many Auto Catch ranks to buy first, since Auto Catch is kept.</li></ul><p>The corrupted run is harder, but the event runs 1.3x faster and gives more boon picks. It adds a new bar (Holly, from Wave 51), two training rows and Blizzard, and Coal Sprite becomes worth buying.</p><p>After buying the Auto Catch ranks in game, tap I bought them and the planner updates your rank.</p>']], 'plan'],
     ['Stats tab', [
-      ['reach', 'Wave Reach', '<p>Each range covers five finish waves. The color and bar length show the chance of finishing in that range, weighted by your live and offline hours.</p><p>Min and Max are the lowest and highest waves seen. Q1, Median and Q3 are the first waves at which the share of runs finishing at or below that wave reaches 25%, 50% and 75%.</p>'],
+      ['reach', 'Wave Reach', '<p>Each square is a wave where a simulated run finished. Brighter squares mean more finishes. The Snow King marks every fifth wave.</p><p>Each PMF dot shows the chance of finishing anywhere in its row. The cumulative percentage includes that row and all earlier waves. Both use your live and offline hours.</p><p>Min and Max are the lowest and highest waves seen. Q1, Median and Q3 are the first waves at which the share of runs finishing at or below that wave reaches 25%, 50% and 75%.</p>'],
       ['statCards', 'Refinery, Training and Snowflakes cards', '<p>One card each: <b>income</b> at the top, then a row per upgrade group.</p><ul class="list"><li><b>Levels</b>: bought out of the most you can have this run (78/120).</li><li><b>Spent</b>: what the levels you own cost.</li><li><b>To max</b>: what the rest would cost (✓ when maxed).</li><li>Below each table: how many upgrades will be maxed by event end at today\'s income, whatever your goal.</li></ul><p>Refinery has a row per bar type, with its income under the name (<i>manual</i> while you still smelt it by hand). The gem row is in gems (15 per gem bar), counts only the gems and gem bars you hold, and sits next to the gems your event rewards have given you so far.</p><p>Snowflakes also shows how many flakes fall per hour, the golden and rainbow chances, and what an average caught flake is worth.</p><p>"Maxed by event end" assumes today\'s income until the event ends and finishes the cheapest upgrades first. Income grows as you buy, so it errs low. In the normal run it still counts to the event end, though corrupting resets the refinery, training tree and snowflake upgrades (except Auto Catch).</p>'],
       ['gifts', 'Gifts', '<p>Gifts appear in place of an event ore, one at a time, and have to be tapped. Claiming one starts a <b>2 hour</b> timer for the next (shorter at corrupted event speed), offline too.</p><ul class="list"><li>Log gifts you claim in <b>Check in</b>; the timer starts from that check-in.</li><li>The <b>Gifts</b> card on the Stats tab shows when the next should be ready, how many you\'ve logged, and how many could have spawned this event.</li></ul><p>The game shows no timer, so the planner keeps one for you. Auto Mine won\'t pick up gifts. "Could have spawned" assumes the first timer started at the event start and every gift was claimed the moment it appeared. Only gifts you log are counted, from the first one you log. The count starts again each event.</p>']], 'fight'],
     ['Refinery tab', [
