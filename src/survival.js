@@ -36,8 +36,10 @@
     const r = pInt / eInt;
     // time of the k-th (killing) player swing, and enemy swings before it. Live: continuous timers, contact strike at 0.
     // Offline: one exchange per tick; a side acts in a tick once its timer is full, so swings land at ticks ceil(j*int).
+    const contactE = EP.data.core.contactEnemyFirst ? 1 : 0, lsK = !!EP.data.core.lifestealOnKill;
     const tOf = k => offline ? Math.ceil((k - 1) * pInt - 1e-9) : (k - 1) * pInt;
-    const mOf = k => { const t = tOf(k); if (k <= 1) return 0; return offline ? 1 + Math.floor((t - 1) / eInt + 1e-9) : Math.ceil(t / eInt - 1e-9); };
+    // the enemy's contact swing lands even on a one-shot (k = 1)
+    const mOf = k => { const t = tOf(k); if (k <= 1) return contactE; return offline ? 1 + Math.floor((t - 1) / eInt + 1e-9) : Math.ceil(t / eInt - 1e-9); };
     let EN, VN, EM, VM, EH, VH, ET;                                         // swings, enemy swings, lifesteal heal
     if (e.hp / eff <= NMAX) {
       // P[h, cr] = chance of h normal hits and cr crits so far with the enemy still standing (misses implicit)
@@ -53,8 +55,8 @@
           const pr = cur[h * W + cr]; if (pr < PRUNE) continue;
           const base = h * b + cr * cb;
           if (q0) { nxt[h * W + cr] += pr * q0; any = true; }
-          if (q1) { const pp = pr * q1; if (base + b >= thr) kill += pp; else { nxt[(h + 1) * W + cr] += pp; eh += pp * hb; eh2 += pp * hb2; any = true; if (h + 1 > nH) nH = h + 1; } }
-          if (q2) { const pp = pr * q2; if (base + cb >= thr) kill += pp; else { nxt[h * W + cr + 1] += pp; eh += pp * hc; eh2 += pp * hc2; any = true; if (cr + 1 > nC) nC = cr + 1; } }
+          if (q1) { const pp = pr * q1; if (base + b >= thr) { kill += pp; if (lsK) { eh += pp * hb; eh2 += pp * hb2; } } else { nxt[(h + 1) * W + cr] += pp; eh += pp * hb; eh2 += pp * hb2; any = true; if (h + 1 > nH) nH = h + 1; } }
+          if (q2) { const pp = pr * q2; if (base + cb >= thr) { kill += pp; if (lsK) { eh += pp * hc; eh2 += pp * hc2; } } else { nxt[h * W + cr + 1] += pp; eh += pp * hc; eh2 += pp * hc2; any = true; if (cr + 1 > nC) nC = cr + 1; } }
           if (h > nH) nH = h; if (cr > nC) nC = cr;
         }
         en += kill * k; en2 += kill * k * k; em += kill * m; em2 += kill * m * m; et += kill * tk;
@@ -70,10 +72,10 @@
       VN = e.hp * v1 / (eff * eff * eff) + 1 / 12;
       ET = offline ? (EN - 1) * pInt + (pInt > 1 ? 0.5 : 0) : (EN - 1) * pInt;
       EM = offline ? Math.max(0, 1 + (ET - 1) / eInt - 0.5 * (1 - 1 / eInt)) : ET / eInt + 0.5; VM = VN * r * r + 1 / 12;
-      EH = (EN - 1) * ls * S1; VH = (EN - 1) * Math.max(0, lsCh * lsAmt * lsAmt * S2 - (ls * S1) * (ls * S1)) + VN * (ls * S1) * (ls * S1);
+      EH = (lsK ? EN : EN - 1) * ls * S1; VH = (EN - 1) * Math.max(0, lsCh * lsAmt * lsAmt * S2 - (ls * S1) * (ls * S1)) + VN * (ls * S1) * (ls * S1);
     }
     const T = ET;
-    const eHit = 1 - Math.max(0, p.dodge - e.acc) / 100, ec = e.critCh / 100;
+    const eHit = EP.enemyHitChance(p, e), ec = e.critCh / 100;
     const eBase = Math.max(minHit, e.atk - p.armor);
     const X1 = eHit * eBase * (1 + ec * (e.critDmg - 1)), X2 = eHit * eBase * eBase * (1 - ec + ec * e.critDmg * e.critDmg);
     let dmg = EM * X1;
@@ -96,7 +98,7 @@
     opts = opts || {};
     const p = st.player, en = st.enemy || {};
     const key = [st.run, st.eventSpeed, p.atk, p.armor, p.acc, p.dodge, p.critCh, p.critDmg, p.lsCh, p.lsAmt, p.regen, p.atkTime, p.maxHp, p.coinBonus,
-      Object.keys(en).sort().map(k => k + ':' + en[k]).join(','), !!opts.offline, opts.bins || 96, opts.maxWave || 1500, opts.start || 1].join('|');
+      Object.keys(en).sort().map(k => k + ':' + en[k]).join(','), !!opts.offline, opts.bins || 96, opts.maxWave || 1500, opts.start || 1, !!EP.data.core.contactEnemyFirst, !!EP.data.core.lifestealOnKill, EP.data.core.enemyHitMult || 1, EP.data.core.dodgeMult || 1].join('|');
     let r = memo.get(key);
     if (r) { memo.delete(key); memo.set(key, r); return r; }
     r = survivalCurve(st, opts);
@@ -174,10 +176,10 @@
       const allSafe = dist[G] >= alive * (1 - 1e-12) && fr.every(x => x.f.mu + 6 * x.f.sd <= 0) && (!fb || fb.f.mu + 6 * fb.f.sd <= 0);
       // boss sits in a random slot: chance 1/per for each slot, so every slot of a wave has the same mix
       const pb = isBoss ? 1 / per : 0;
-      const types = fr.map(x => ({ f: x.f, wgt: (1 - pb) / nReg }));
+      const sh = EP.spawnShares(), types = fr.map((x, i) => ({ f: x.f, wgt: (1 - pb) * sh[i] }));
       if (fb) types.push({ f: fb.f, wgt: pb });
       const avgTime = types.reduce((a, t) => a + t.wgt * t.f.time, 0) + walkE;
-      const avgCoin = fr.reduce((a, x) => a + x.e.coinBase, 0) / nReg * (1 - pb) + (fb ? fb.e.coinBase * pb : 0);
+      const avgCoin = fr.reduce((a, x, i) => a + x.e.coinBase * sh[i], 0) * (1 - pb) + (fb ? fb.e.coinBase * pb : 0);
       const pm = allSafe ? null : prepMix(types);
       for (let slot = 0; slot < per; slot++) {
         time += alive * avgTime;
