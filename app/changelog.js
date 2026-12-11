@@ -6,6 +6,24 @@
   const APP = g.APP = g.APP || {};
   APP.CHANGELOG = [
     {
+      version: '2.4.1',
+      date: '2026-12-10',
+      items: {
+        new: [
+          'Experimental fight rules (Settings): try a newer combat model that matches recorded fights more closely.'
+        ],
+        improved: [
+          'Clearer boon pick counts, with a quick fix when the planner and your game disagree.',
+          'Better Executioner and Berserker advice for the corrupted run.'
+        ],
+        fixed: [
+          'Capped upgrades like Lighter Blade are no longer over-recommended.',
+          'Enemy spawn rates rebalanced to more closely match the game.',
+          'Check in no longer stretches across wide monitors.'
+        ]
+      }
+    },
+    {
       version: '2.4.0',
       date: '2026-12-10',
       items: {

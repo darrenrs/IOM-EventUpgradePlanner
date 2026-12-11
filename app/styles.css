@@ -64,6 +64,7 @@ h2{font-size:calc(24px*var(--fs,1));line-height:1.1;margin:0 0 8px}
 h3{font-size:calc(18px*var(--fs,1));margin:14px 0 6px}
 .mute{color:var(--mute)}.dim{color:var(--dim)}.small{font-size:calc(14px*var(--fs,1))}
 .note{font-size:calc(14px*var(--fs,1));color:var(--mute);margin:6px 0 0}
+.note.expn{color:var(--goldT);display:flex;align-items:center;gap:6px}
 .good{color:var(--goodT)}.bad{color:var(--redT)}.goldt{color:var(--goldT)}
 
 /* goal card */
@@ -807,7 +808,7 @@ html.flylock body{position:fixed;left:0;right:0;width:100%}
 .setg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .setg .scol{display:grid;gap:16px;align-content:start}
 .setg .panel{margin:0}
-@media(max-width:899px){.setg{display:flex;flex-direction:column}.setg .scol{display:contents}.setg .o1{order:1}.setg .o2{order:2}.setg .o3{order:3}.setg .o4{order:4}.setg .o5{order:5}}
+@media(max-width:899px){.setg{display:flex;flex-direction:column}.setg .scol{display:contents}.setg .o1{order:1}.setg .o2{order:2}.setg .o3{order:3}.setg .o4{order:4}.setg .o5{order:5}.setg .o6{order:6}}
 .form>.fsub{grid-column:1/-1;margin:8px 0 -4px;font:700 calc(15px*var(--fs,1)) var(--tf);color:var(--ink);border-top:1px solid var(--edge);padding-top:10px}
 .form>.fsub:first-child{margin-top:0;border-top:0;padding-top:0}
 .sact{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px 16px}
@@ -824,3 +825,8 @@ html.flylock body{position:fixed;left:0;right:0;width:100%}
 .sgrid.spairs{grid-template-columns:minmax(0,1fr);gap:8px}
 .spair{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:6px;border:1px dashed var(--bord);border-radius:8px}
 @container (min-width:30em){.spair{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Check in on wide screens: one centred column instead of a full-width sheet with the text pinned to the edges */
+.ckfly>*{max-width:900px}
+.ckfly>p,.ckfly>ul{margin-left:auto;margin-right:auto}
+.ckfly .ckintro{margin-top:0;margin-bottom:8px}
+.ckfly .ckhints{margin-top:10px;padding-left:20px;box-sizing:border-box}

@@ -13,8 +13,10 @@
     const maxWave = opts.maxWave || 2000, maxTime = opts.maxTime || Infinity;
     const playerFirst = opts.playerFirst != null ? opts.playerFirst : !!d.core.playerFirstOnTie;
     const firstStrike = opts.firstStrike != null ? opts.firstStrike : d.core.firstStrike !== false;
+    const contactEnemyFirst = opts.contactEnemyFirst != null ? opts.contactEnemyFirst : !!d.core.contactEnemyFirst;
+    const lsOnKill = opts.lifestealOnKill != null ? opts.lifestealOnKill : !!d.core.lifestealOnKill;
     let hp = opts.startHp != null ? opts.startHp : p.maxHp, t = 0, kills = 0, bosses = 0, coins = 0;
-    let wave = opts.start || 1, cause = null;
+    let wave = opts.start || 1, cause = null, lsHealed = 0;
     const heal = (amt) => { hp = Math.min(p.maxHp, hp + amt); };
     const regen = p.regen * spd;   // regen is per game-second, so event speed speeds it up in real time
     const cache = {};
@@ -27,9 +29,10 @@
         t += walkE; heal(regen * walkE);
         let eHp = e.hp, now = 0;
         // Both sides strike on contact, then on their timers (fits "mimics hit you before dying" and the 0.9 s threshold).
-        let pNext = firstStrike ? 0 : pAT, eNext = firstStrike ? 0 : e.atkTime / spd;
+        // On contact the enemy's swing lands even if your first hit kills it (60 fps recordings, 2026-12-10).
+        let pNext = firstStrike ? 0 : pAT, eNext = firstStrike ? (contactEnemyFirst ? -1e-9 : 0) : e.atkTime / spd;
         const pHit = 1 - Math.max(0, e.dodge - p.acc) / 100;
-        const eHit = 1 - Math.max(0, p.dodge - e.acc) / 100;
+        const eHit = EP.enemyHitChance(p, e);
         const pBase = Math.max(minHit, p.atk - e.armor);
         let eBase = Math.max(minHit, e.atk - p.armor), enr = 0;
         while (true) {
@@ -39,7 +42,7 @@
             if (rand() < pHit) {
               let dmg = pBase; if (rand() * 100 < p.critCh) dmg *= p.critDmg;
               eHp -= dmg;
-              if (eHp > 0 && p.lsCh > 0 && rand() * 100 < p.lsCh) heal(dmg * p.lsAmt / 100);   // no lifesteal on killing blows
+              if ((eHp > 0 || lsOnKill) && p.lsCh > 0 && rand() * 100 < p.lsCh) { lsHealed += dmg * p.lsAmt / 100; heal(dmg * p.lsAmt / 100); }   // killing blows too when core.lifestealOnKill   // no lifesteal on killing blows
             }
             pNext += pAT;
             if (eHp <= 0) break;
@@ -61,7 +64,7 @@
       }
       t += walkW; heal(regen * walkW);
     }
-    return { reached: Math.min(wave, maxWave), timeSec: t, kills, bosses, coins, cause, died: cause != null };
+    return { reached: Math.min(wave, maxWave), timeSec: t, kills, bosses, coins, cause, died: cause != null, hp, lsHealed };
   };
 
   // Many runs from wave 1: distribution of the wave where runs end.

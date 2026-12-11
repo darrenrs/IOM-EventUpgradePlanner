@@ -336,7 +336,7 @@
     const steps = window.matchMedia('(max-width: 700px)').matches;
     const sec = (n, title, html) => '<div class="ckstep" data-step="' + n + '"' + (steps && n > 0 ? ' hidden' : '') + '>' + (steps ? '<p class="ckdots">Step ' + (n + 1) + ' of 3 · ' + title + '</p>' : '') + html + '</div>';
     f.innerHTML = '<div class="fb" data-act="flyClose"></div><div class="fp sheetb ckfly" role="dialog" aria-modal="true" aria-labelledby="fly-t"><div class="hh"><h2 id="fly-t">Check in</h2><button class="btn" data-act="flyClose">Done</button></div>' +
-      '<p class="small" style="margin:0 0 8px">Type what the game shows <b>now</b>, at the top of the screen (not what you gained while away).</p>' +
+      '<p class="small ckintro">Type what the game shows <b>now</b>, at the top of the screen (not what you gained while away).</p>' +
       sec(0, 'Best wave and currencies', '<div class="wallet"><label for="ci-best"><i>' + APP.icon('training') + '</i><span>Best wave (' + (run === 'corrupted' ? 'corrupted' : 'normal') + ' run)</span><input id="ci-best" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-num="1" min="1" value="' + best + '"></label></div>' + resInputs(K.first) + giftInput()) +
       sec(1, 'Ores', resInputs(K.ores)) +
       sec(2, 'Bars', resInputs(K.bars)) +
@@ -445,11 +445,13 @@
   // Checked against players up to about W650 (enemy HP and a confirmed W553 build); past that it's a ballpark.
   const ROUGH_FROM = 650;
   const past500Note = '<div class="callout p500"><b>Past Wave 650 this is a rough estimate</b><p>The planner is built to get you every reward, up to W500, and checked against players a little beyond. Past about W650 we don\'t have enough player data yet, so treat this number as a ballpark.</p></div>';
+  // Shown on the forecast and Wave Reach while Experimental fight rules are on (Settings).
+  const expNote = () => S.settings.expFight ? '<p class="note expn">Experimental fight rules on' + hlp('fightRules') + '</p>' : '';
   function forecastCard() {
     if (R.hold) {
       const n = EP.unplacedBoonPicks(S.save);
       if (n) return '<div class="panel goal hold"><h2>Forecast' + hlp('forecast') + '</h2><div class="callout"><b>Add your ' + n + ' new boon pick' + (n > 1 ? 's' : '') + ' first</b><p>Your best wave (W' + (S.save.bestWave || 1) + ') has earned ' + n + ' boon pick' + (n > 1 ? 's' : '') + ' that aren\'t on the Boons tab yet. The forecast and Upgrade Priority wait until they are, so they match your build.</p>' +
-        '<div class="cfb"><button class="btn" data-act="goBoons">Go to Boons</button><button class="btn sec2" data-act="boonAuto">Place them for me</button></div></div></div>';
+        '<div class="cfb"><button class="btn" data-act="goBoons">Go to Boons</button><button class="btn sec2" data-act="boonAuto">Place them for me</button><button class="btn sec2" data-act="boonMatch">My boons already match the game</button></div></div></div>';
     }
     const st = S.settings, gs = APP.goalSpec(S), f = res('forecast'), left = APP.hoursLeft(S, Date.now()), now = Date.now(), fr = f && f.result;
     const highest = !!gs.highest;
@@ -474,7 +476,7 @@
     else { big = 'Best ~' + (fr.finalRun === 'corrupted' ? 'corrupted ' : '') + 'W' + fr.finalBest + ' by the end'; verdict = '<span class="verdict risk">' + goalTxt + ' not reached in time</span>'; }
     const showN = S.save.run === 'normal', showC = S.save.run === 'corrupted' || st.goal !== 'normal100';
     const rough = highest && fr && fr.finalRun === 'corrupted' && fr.finalBest > ROUGH_FROM;
-    let h = '<div class="panel goal"><h2>Forecast' + hlp('forecast') + '</h2><div class="big">' + esc(big) + '</div>' + verdict + (sub ? '<p class="note">' + esc(sub) + '</p>' : '') + (rough ? past500Note : '');
+    let h = '<div class="panel goal"><h2>Forecast' + hlp('forecast') + '</h2><div class="big">' + esc(big) + '</div>' + verdict + (sub ? '<p class="note">' + esc(sub) + '</p>' : '') + (rough ? past500Note : '') + expNote();
     if (showN) h += '<h3>' + (showC ? 'Normal run' : 'Best wave over time') + '</h3><div class="fig" id="fc-n"><svg></svg></div>';
     if (showC) h += '<h3>Corrupted run</h3>' + (fr && S.save.run === 'normal' && !fr.timeline.some(p => p.run === 'corrupted') ? '<p class="note">Corruption isn\'t reached before the event ends (it needs W100 in the normal run).</p>' : '<div class="fig" id="fc-c"><svg></svg></div>');
     const rk = res('rank'), mc = res('mc');
@@ -791,7 +793,7 @@
       rows.map(([lab, f, deb]) => '<tr><th scope="row">' + lab + '</th>' + (hasDeb ? '<td class="deb">' + (deb || '') + '</td>' : '') + list.map(o => '<td>' + esc(f(o.x)) + '</td>').join('') + '</tr>').join('') +
       '</tbody></table></div></div>';
     // run reach: one distribution, live runs and offline (tick-replayed) runs mixed by hours played live per day
-    let reach = '<div class="panel f3"><h2>Min/Max Wave Reach' + hlp('reach') + '</h2>';
+    let reach = '<div class="panel f3"><h2>Min/Max Wave Reach' + hlp('reach') + '</h2>' + expNote();
     const q = mc ? runMix(mc) : null;
     if (q) {
       // one block per wave when the range is short, else 40 equal blocks; colour by share of runs:
@@ -1253,10 +1255,20 @@
     f.hidden = false; f.querySelector('select').focus({ preventScroll: true });
   }
   // Boon levels should add up to the picks the best wave has earned (until the pool is full).
+  // How the earned picks are counted, so a player can see which part differs from their game
+  function boonBreakdown() {
+    const s = S.save, d = EP.data, cfg = s.run === 'corrupted' ? d.core.corruption : d.core.normal, bosses = Math.floor(Math.max(0, (s.bestWave || 1) - 1) / d.core.bossEvery);
+    const parts = [];
+    if (cfg.startingBoons) parts.push(cfg.startingBoons + ' at the start of the corrupted run');
+    const g = (s.gems || {}).g_boon || 0; if (g) parts.push(g * (cfg.boonsPerGemRank || 1) + ' from Unlock a Boon');
+    parts.push(bosses * (cfg.boonsPerBoss || 1) + ' from ' + bosses + ' boss' + (bosses === 1 ? '' : 'es') + ' up to W' + (s.bestWave || 1) + (cfg.boonsPerBoss > 1 ? ' (' + cfg.boonsPerBoss + ' each)' : ''));
+    return 'Counted as ' + parts.join(' + ') + (s.boonAdj ? (s.boonAdj < 0 ? ' − ' : ' + ') + Math.abs(s.boonAdj) + ' to match your game' : '') + '.';
+  }
   function boonCountNote() {
     const b = EP.data.boons.boons, pool = b.reduce((a, x) => a + x.max, 0), owned = b.reduce((a, x) => a + Math.min(S.save.boons[x.id] || 0, x.max), 0);
     const earned = EP.boonPicksEarned(S.save), missing = EP.unplacedBoonPicks(S.save), best = S.save.bestWave || 1;
-    if (missing) return '<div class="callout warn2 bcn"><b>' + missing + ' boon pick' + (missing > 1 ? 's' : '') + ' not entered yet</b><p>Your best wave (W' + best + ') has earned ' + earned + ' picks, but your boons add up to ' + owned + '. Add the boons you picked in game; the forecast and Upgrade Priority update once they add up. Don\'t remember? Place them the way Boon Priority suggests.</p><div class="cfb"><button class="btn sec2" data-act="boonAuto">Place them for me</button></div></div>';
+    if (missing) return '<div class="callout warn2 bcn"><b>' + missing + ' boon pick' + (missing > 1 ? 's' : '') + ' not entered yet</b><p>Your best wave (W' + best + ') has earned ' + earned + ' picks, but your boons add up to ' + owned + '. Add the boons you picked in game; the forecast and Upgrade Priority update once they add up. Don\'t remember? Place them the way Boon Priority suggests.</p><p class="small">' + boonBreakdown() + '</p><div class="cfb"><button class="btn sec2" data-act="boonAuto">Place them for me</button><button class="btn sec2" data-act="boonMatch">My boons already match the game</button></div></div>';
+    if (S.save.boonAdj && !missing) return '<p class="note bcn">Boon picks adjusted to match your game. ' + boonBreakdown() + ' <button class="linkb" data-act="boonUnadj">Undo</button></p>';
     if (owned < pool && owned > earned) return '<div class="callout warn2 bcn"><b>More boon levels than picks earned</b><p>Your boons add up to ' + owned + ' picks, but a best wave of W' + best + ' earns ' + earned + '. Check your best wave with Check in: the forecast only adds new picks once it passes ' + owned + '.</p></div>';
     return '';
   }
@@ -1346,8 +1358,11 @@
     const again = '<div class="panel o5"><h2>Set up again</h2><div class="sact">' +
       '<div><p class="small">Go through the first-time setup to update everything at once. Your current ranks are the starting point.</p><button class="btn sec2" data-act="runSetup">Open setup</button></div>' +
       '<div><p class="small">Clear your ranks, resources and progress in this browser, then open the setup. Settings and appearance stay.</p><button class="btn red" data-act="reset">' + (renderSettings.armed ? 'Tap again to clear' : 'Start fresh') + '</button></div></div></div>';
+    // Experimental: its own section, never in the setup. Players opt in here.
+    const exp = '<div class="panel o6" id="experimental"><h2>Experimental</h2><p class="small" style="margin-top:0">Changes still being tested. They\'re off unless you turn them on here.</p><div class="form">' +
+      sel('s-fight', 'expFight', 'Experimental fight rules', 'fightRules', [['0', 'Off'], ['1', 'On']], st.expFight ? '1' : '0') + '</div></div>';
     const look = lookPanel().replace('<div class="panel"><h2>Appearance', '<div class="panel o2"><h2>Appearance').replace('<div class="panel"><h2>Accessibility', '<div class="panel o3"><h2>Accessibility');
-    main.innerHTML = '<div class="setg"><div class="scol">' + play + build + '</div><div class="scol">' + look + again + '</div></div>';
+    main.innerHTML = '<div class="setg"><div class="scol">' + play + build + '</div><div class="scol">' + look + again + exp + '</div></div>';
   }
   // A note under "Hours the game is open per day" above 16: the forecast keeps checking in and buying overnight too.
   const LIVE_WARN_AT = 16, LIVE_WARN = 'With the game open this long, the forecast also assumes you check in and buy upgrades around the clock, overnight too. If you sleep, expect progress to be a little slower.';
@@ -1391,7 +1406,7 @@
       ['smelt', 'Refinery and smelting', '<p>Ore is smelted into bars, and bars buy refinery upgrades. Each bar comes from its own ore; new ores appear as your best wave goes up.</p><ul class="list"><li>Until a bar has its auto refining upgrade, you queue it by hand and the queue holds 20, so check in often.</li></ul>'],
       ['craft', 'Craft and buy', '<p>The bars you can make from the ore you hold now, and what to buy with them. Only shown when there\'s something to craft.</p><ul class="list"><li>If you own auto gem refining, it says when to switch it off so you don\'t spend gems you won\'t need.</li></ul>']], 'refinery'],
     ['Training tab', [
-      ['tree', 'Training tree', '<p>Tap a node to set its level. Rows open as your best wave reaches the number shown; the last two rows are corrupted-run only.</p><ul class="list"><li><b>#1, #2…</b>: what to buy now with your coins, in order. <b>for #1</b>: a level that has to come first. <b>Save</b>: the next node worth saving for.</li><li><b>Choice rows</b>: buying one locks the other for the rest of the run (shown with a lock).</li></ul><p>From row 3 down, a node needs 5 levels in a connected node above it (Prospector and Keen Eye need only 3). The choice nodes in row 6 need 10, and the row below a choice only needs the choice itself. Entered the wrong choice? Add a level to the other and the lock moves.</p>']], 'training'],
+      ['tree', 'Training tree', '<p>Tap a node to set its level. Rows open as your best wave reaches the number shown; the last two rows are corrupted-run only.</p><ul class="list"><li><b>#1, #2…</b>: what to buy now with your coins, in order. <b>for #1</b>: a level that has to come first. <b>Save</b>: the next node worth saving for.</li><li><b>Choice rows</b>: buying one locks the other for the rest of the run (shown with a lock). In the corrupted run the planner picks <b>Executioner</b> over Berserker: attack speed caps at 0.4 s, and your other speed upgrades get there without Berserker.</li></ul><p>From row 3 down, a node needs 5 levels in a connected node above it (Prospector and Keen Eye need only 3). The choice nodes in row 6 need 10, and the row below a choice only needs the choice itself. Entered the wrong choice? Add a level to the other and the lock moves.</p>']], 'training'],
     ['Snowflakes tab', [
       ['snowPrio', 'Snowflake Upgrade Priority', '<p>Your next ten snowflake buys, ranked by how much sooner each gets you to your goal for its cost.</p><ul class="list"><li><b>Event upgrades</b> (Attack, Max Health, Crit Damage…) are ranked by the waves they add.</li><li><b>Passives</b> (Auto Catch, Snowfall Rate, Golden, Rainbow) are ranked by the extra snowflakes they\'ll earn before the event ends. So they rank high early and drop later, as there\'s less time to earn back their cost.</li><li><b>Not passives first?</b> That\'s your <b>Snowflake plan</b>, at the top of the list. Pick <b>Passives first</b> for the community order.</li></ul><p>Snowball, Blizzard and pets are ranked by what they add, the same way. Passives open in a chain (each needs one rank of the one before), so a rank it needs first is listed with it.</p><p><b>Save for</b> on the top row means it\'s worth saving for even if a cheaper row below is affordable; rows below it say <b>Then</b>. Bought one of those anyway? Tap its Buy button.</p><p>Corrupting resets every snowflake upgrade except Auto Catch, so the list starts again in the corrupted run.</p>'],
       ['snowPlan', 'Snowflake plan', '<p>How snowflakes are spent. <b>Automatic</b> is recommended.</p><ul class="list"><li><b>Automatic</b>: picks for your goal. Rewards come first, so for Highest before event end it only goes passives first if that finishes at least 15 waves higher. The forecast says which it picked.</li><li><b>Fastest to Wave 500</b>: spends wherever snowflakes help most right now, event upgrades included.</li><li><b>Passives first, skip slow payback</b>: the community order, minus passive ranks that wouldn\'t earn back their cost before the event ends.</li></ul><p>For Wave 100 or Wave 500 goals, Automatic uses the fastest plan. For Highest it forecasts both plans and compares them. Passives first usually finishes up to about 25 waves higher by the end, but can reach Wave 500 up to a day later (more from a fresh start).</p><p>Either way, near the end of the event passives stop paying back in time and snowflakes go to combat upgrades instead.</p>'],
@@ -1408,6 +1423,7 @@
       ['checkin', 'Hours between check-ins', '<p>How often you stop by to smelt, craft and buy. The forecast checks in at this pace all day.</p><ul class="list"><li>Until a bar has auto refining, the smelter holds 20 bars, so long gaps waste ore.</li><li>Offline progress stops after <b>12 h</b> (<b>24 h</b> for Founders), and the forecast counts that.</li><li>If you sleep, real progress will be a little slower than the forecast.</li></ul>'],
       ['founder', 'Founder account', '<p>Founder accounts earn offline for up to <b>24 h</b>, others <b>12 h</b>. It only changes the forecast when your check-ins are further apart than that.</p>'],
       ['gems', 'Gems', '<ul class="list"><li><b>Don\'t spend gems</b>: plan without gem upgrades.</li><li><b>Minimum for goal</b>: only as many gems as it takes to reach your goal in time (needs Wave 100 or Wave 500 as the goal).</li><li><b>All gem upgrades</b>: max every gem upgrade.</li><li><b>Custom</b>: spend up to the number of gems you enter.</li></ul>'],
+      ['fightRules', 'Experimental fight rules', '<p>Fights as players and recordings show them: the enemy\'s first swing lands as it reaches you, even if your first hit kills it, and a killing blow can still lifesteal (unless that swing already took you to 0).</p><ul class="list"><li><b>Off</b> (recommended for now): the planner\'s tested rules.</li><li><b>On</b>: Min/Max Wave Reach, the forecast and Upgrade Priority use the new rules. Defence (armor, dodge, health) counts for more.</li><li>Your dodge counts for a bit more against enemy swings, to match how often enemies actually land hits in recordings.</li><li>Checked against recordings and players\' best waves; offline runs still come out a little low. If it looks off for your build, tell us on the Feedback tab.</li></ul>'],
       ['tap', 'Tap ore nodes while watching', '<p>Yes if you tap ore nodes while you watch. It helps early, when Auto Mine only picks up some nodes, and matters little once Auto Mine is high.</p>'],
       ['numFmt', 'Number format', '<p>Pick the same as <b>Notation</b> under Numbers in the game\'s settings.</p><ul class="list"><li><b>Standard</b>: 123m, 1.23b.</li><li><b>Scientific</b>: 1.23e8, 1.23e9 (from a million up).</li><li><b>Engineering</b>: 123e6, 1.23e9 (powers of 3).</li></ul><p>You can type numbers any way: <b>1500000</b>, <b>1.5m</b>, <b>1.5e6</b> or <b>1.5E+6</b>.</p>']], 'settings'],
     ['Feedback tab', [
@@ -1488,7 +1504,7 @@
       ['Resources', 'Ore', Object.entries(w.ores || {}).map(([k, v]) => (theme().bars[k] || k) + ' ' + int(v)).join(', ') || 'none'],
       ['Resources', 'Bars', Object.entries(w.bars || {}).map(([k, v]) => (k === 'gem' ? 'Gem' : theme().bars[k] || k) + ' ' + int(v)).join(', ') || 'none'],
       ['Settings', 'Goal', (APP.GOALS[st.goal] || {}).label || String(st.goal)],
-      ['Settings', 'Playstyle', (st.liveHours ?? '') + ' h live a day, check-ins every ' + (st.checkInH ?? '') + ' h, catch snowflakes by hand: ' + (st.catchByHand ? 'yes' : 'no') + ', tap ore nodes: ' + (st.tapNodes !== false ? 'yes' : 'no') + ', founder: ' + (st.founder ? 'yes' : 'no') + ', snowflake plan: ' + (st.snowOrder === 'passives' ? 'passives first' : st.snowOrder === 'value' ? 'fastest to W500' : 'automatic') + ', rewards: ' + (st.rwReveal === 'all' ? 'show everything' : 'surprise, highest world unlocked: World ' + (+st.rwWorlds || 4))],
+      ['Settings', 'Playstyle', (st.liveHours ?? '') + ' h live a day, check-ins every ' + (st.checkInH ?? '') + ' h, catch snowflakes by hand: ' + (st.catchByHand ? 'yes' : 'no') + ', tap ore nodes: ' + (st.tapNodes !== false ? 'yes' : 'no') + ', founder: ' + (st.founder ? 'yes' : 'no') + ', fight rules: ' + (st.expFight ? 'experimental' : 'current') + ', snowflake plan: ' + (st.snowOrder === 'passives' ? 'passives first' : st.snowOrder === 'value' ? 'fastest to W500' : 'automatic') + ', rewards: ' + (st.rwReveal === 'all' ? 'show everything' : 'surprise, highest world unlocked: World ' + (+st.rwWorlds || 4))],
       ['Settings', 'Gems', ({ none: 'Don\'t spend gems', min: 'Minimum for goal', all: 'All gem upgrades', custom: 'Custom, up to ' + int(+st.gemCustom || 0) })[st.gems] || String(st.gems)],
     );
     if (st.look) rows.push(['Settings', 'Appearance', 'Theme ' + (L.theme || 'event') + ', text size ' + (L.textSize || 1) + ', font ' + (L.font || 'atkinson') + ', motion ' + (L.motion || 'system') + ', high contrast ' + (L.contrast ? 'on' : 'off') + ', colour-blind ' + (L.cvd || 'off') + ', extra spacing ' + (L.spacing ? 'on' : 'off')]);
@@ -1871,6 +1887,12 @@
       snapshot(); S.save.boons = Object.assign({}, S.save.boons); EP.assignBoonPicks(S.save, n, null, order); S.example = false;
       toast('Placed ' + n + ' boon pick' + (n > 1 ? 's' : '') + ' the way Boon Priority suggests.', true); refreshPriorities(); changed(); return;
     }
+    if (act === 'boonMatch') {   // the game shows fewer picks than the planner counts: trust the boons as entered
+      const n = EP.unplacedBoonPicks(S.save); if (!n) return;
+      snapshot(); S.save.boonAdj = (S.save.boonAdj || 0) - n; S.example = false;
+      toast('Boon picks set to match your game (' + n + ' fewer than the planner counted).', true); refreshPriorities(); changed(); return;
+    }
+    if (act === 'boonUnadj') { snapshot(); delete S.save.boonAdj; refreshPriorities(); changed(); return; }
     if (act === 'goBoons') { S.ui.tab = 'boons'; APP.store(S); render(); window.scrollTo(0, 0); return; }
     if (act === 'flyClose') { closeFly(); return; }
     if (act === 'rwRun') { if (b.dataset.v === 'corrupted' && spoilGate()) { openSpoilFly(); return; } S.ui.rwRun = b.dataset.v; APP.store(S); render(); return; }
@@ -2049,7 +2071,7 @@
     }
     if (el.dataset.s) {
       const k = el.dataset.s; let v = el.value;
-      if (k === 'liveHours') v = Math.max(0, Math.min(24, +v || 0)); else if (k === 'checkInH') v = Math.max(0.5, +v || 6); else if (k === 'catchByHand' || k === 'tapNodes' || k === 'founder') v = v === '1'; else if (k === 'gemCustom') v = Math.max(0, Math.round(+v || 0));
+      if (k === 'liveHours') v = Math.max(0, Math.min(24, +v || 0)); else if (k === 'checkInH') v = Math.max(0.5, +v || 6); else if (k === 'catchByHand' || k === 'tapNodes' || k === 'founder' || k === 'expFight') v = v === '1'; else if (k === 'gemCustom') v = Math.max(0, Math.round(+v || 0));
       S.settings[k] = v; if (S.setupDone) refreshPriorities(); done({ noRender: !document.getElementById('fly').hidden }); return;
     }
     if (el.dataset.save) {

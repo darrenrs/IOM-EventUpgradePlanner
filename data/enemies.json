@@ -17,9 +17,11 @@
   "every": 10,
   "rate": 0.15
  },
+ "_spawnDoc": "spawnWeight: share of regular enemies (%), counted from recordings: Sit's full corrupted run W23-W256 (644 enemies, every boss found, so near-complete) plus the developer's W269-W420 panel clips (212): Nutcracker 198, Elf 188, Pudding 153, Snowman 133, Mimic 101, Tree 83 of 856. Uniform (1/6 each) is ruled out (Nutcracker +4.7 sd, Tree -4.8 sd in Sit's run alone). Replace with the game's own rates if they become known.",
  "regular": [
   {
    "id": "nutcracker",
+   "spawnWeight": 23.1,
    "name": "Nutcracker",
    "hp": 24,
    "atk": 5,
@@ -33,6 +35,7 @@
   },
   {
    "id": "mimic",
+   "spawnWeight": 11.8,
    "name": "Mimic",
    "hp": 10,
    "atk": 10,
@@ -46,6 +49,7 @@
   },
   {
    "id": "pudding",
+   "spawnWeight": 17.9,
    "name": "Pudding",
    "hp": 16,
    "atk": 4,
@@ -59,9 +63,11 @@
   },
   {
    "id": "elf",
+   "spawnWeight": 22.0,
    "name": "Elf",
    "hp": 12,
-   "atk": 2.3,
+   "atk": 2.25,
+   "_atkDoc": "Was 2.3. Developer panel readings W271-W420: in-game Elf attack 4-5 lower at W271-345 and 6-7 lower at W410-419, a gap that grows with the wave, so the base is ~0.05 lower (2.25 matches; Sit W91 reads 1 above, within rounding of its debuffs).",
    "armor": 0,
    "acc": 10,
    "dodge": 12,
@@ -72,6 +78,7 @@
   },
   {
    "id": "snowman",
+   "spawnWeight": 15.5,
    "name": "Snowman",
    "hp": 50,
    "atk": 3.5,
@@ -90,6 +97,7 @@
   },
   {
    "id": "tree",
+   "spawnWeight": 9.7,
    "name": "Tree",
    "hp": 30,
    "atk": 4,

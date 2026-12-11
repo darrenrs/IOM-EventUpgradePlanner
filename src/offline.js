@@ -6,6 +6,8 @@
   EP.simulateRunTicks = function (st, opts) {
     opts = opts || {};
     const d = EP.data, p = st.player, spd = st.eventSpeed, run = st.run;
+    const contactEnemyFirst = opts.contactEnemyFirst != null ? opts.contactEnemyFirst : !!EP.data.core.contactEnemyFirst;
+    const lsOnKill = opts.lifestealOnKill != null ? opts.lifestealOnKill : !!EP.data.core.lifestealOnKill;
     const rand = opts.rand || EP.rng(opts.seed || 1);
     const maxTicks = opts.maxTicks || Infinity, maxWave = opts.maxWave || 2000;
     const walkE = d.core.walk.perEnemy, walkW = d.core.walk.betweenWaves, minHit = d.core.minHitDamage;
@@ -23,7 +25,7 @@
         const e = enemyFor(def, wave);
         walk(walkE);
         let eHp = e.hp, pAcc = p.atkTime, eAcc = e.atkTime;          // both strike on contact
-        const pHit = 1 - Math.max(0, e.dodge - p.acc) / 100, eHit = 1 - Math.max(0, p.dodge - e.acc) / 100;
+        const pHit = 1 - Math.max(0, e.dodge - p.acc) / 100, eHit = EP.enemyHitChance(p, e);
         const pBase = Math.max(minHit, p.atk - e.armor);
         let eBase = Math.max(minHit, e.atk - p.armor), enr = 0;
         let first = true;
@@ -32,7 +34,7 @@
             pAcc = Math.min(pAcc - p.atkTime, p.atkTime * 0.999);
             if (rand() < pHit) {
               let dmg = pBase; if (rand() * 100 < p.critCh) dmg *= p.critDmg;
-              eHp -= dmg; if (eHp > 0 && p.lsCh > 0 && rand() * 100 < p.lsCh) heal(dmg * p.lsAmt / 100);   // no lifesteal on killing blows
+              eHp -= dmg; if ((eHp > 0 || lsOnKill) && p.lsCh > 0 && rand() * 100 < p.lsCh) heal(dmg * p.lsAmt / 100);   // no lifesteal on killing blows
             }
           }
         };
@@ -52,7 +54,7 @@
         while (true) {
           if (!first) ticks++;                                        // each later exchange costs one tick
           first = false;
-          let enemyFirst = order === 'enemy';
+          let enemyFirst = order === 'enemy' || (firstTick && contactEnemyFirst);   // the contact swing lands even on a one-shot
           if (order === 'due' && !firstTick) {
             const pDue = Math.max(0, p.atkTime - pPrev), eDue = Math.max(0, e.atkTime - ePrev);   // game-seconds into the tick when each is ready
             enemyFirst = eDue < pDue;

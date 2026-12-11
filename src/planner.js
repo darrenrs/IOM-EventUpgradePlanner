@@ -77,8 +77,10 @@
       if (!u.req) return [];
       if (u.req.any.some(o => EP.rankOf(state, o) >= u.req.lv)) return [];
       let best = null, bestCost = Infinity;
+      const skipB = u.req.any.includes('berserker') && EP.berserkerWasted(state);   // reach row 7 through Executioner instead
       for (const o of u.req.any) {
         if (EP.itemMax(state, o) < u.req.lv) continue;
+        if (o === 'berserker' && skipB) continue;
         const sub = prereqs(state, o, (depth || 0) + 1); if (!sub) continue;
         const steps = sub.concat([{ id: o, to: u.req.lv }]);
         const c = stepsCost(state, steps);
@@ -170,19 +172,36 @@
     const u = it.def;
     if (u.req.any.length < 2 || u.req.any.some(o => EP.rankOf(state, o) >= u.req.lv)) return null;
     if (prereqs(state, id) === null) return null;   // row not open yet, or the other choice node is taken
-    const routes = [];
+    const routes = [], skipB = u.req.any.includes('berserker') && EP.berserkerWasted(state);
     for (const o of u.req.any) {
       if (EP.itemMax(state, o) < u.req.lv) continue;
+      if (o === 'berserker' && skipB) continue;
       const sub = prereqs(state, o, 1); if (!sub) continue;
       routes.push({ via: o, steps: sub.concat([{ id: o, to: u.req.lv }]) });
     }
     return routes.length > 1 ? routes : null;
   }
+  // Berserker vs Executioner (row 6, one per run). Attack time is capped at 0.4 s, and every other attack-speed source
+  // maxed (Swiftness, Lighter Blade, T4 Attack Time, Quickstep Wraps, Storm Blade) already reaches 0.39 s, so in the
+  // corrupted run Berserker ends up adding nothing while Executioner's crit damage keeps paying. Picked greedily at
+  // row 6, Berserker often won on its early speed and cost the run (Book1 early corrupted builds: W500 12-18 h later,
+  // 20-33 waves lower by the event end; late builds at the cap: Executioner 5-20 waves further per run).
+  EP.berserkerWasted = function (state) {
+    if (state.run !== 'corrupted' || EP.rankOf(state, 'executioner') > 0 || EP.rankOf(state, 'berserker') > 0) return false;
+    // today's attack time plus what every unbought level of the other speed sources would still take off
+    let raw = EP.computeStats(state).player.atkTimeRaw;
+    for (const id in EP.items) { const it = EP.items[id], e = it.def.effectsCorrupt || it.def.effects || {};
+      if (id === 'berserker' || !(e.atkTime < 0) || it.kind === 'buddy') continue;
+      const mx = it.kind === 'boon' ? it.def.max : EP.maxRank(it.def, state.run);
+      raw += Math.max(0, mx - EP.rankOf(state, id)) * e.atkTime; }
+    return raw <= EP.data.core.caps.atkTimeMin + 1e-9;
+  };
   EP.candidates = function (state, settings, withGated) {
     const out = [];
     const byValue = !settings || settings.snowOrder !== 'passives';   // 'value' (default): everything by value, no passives-first rule
     const slow = byValue ? {} : slowPassives(state, settings);
     const passivesMaxed = byValue || EP.data.snowflakes.passive.every(u => slow[u.id] || EP.rankOf(state, u.id) >= EP.maxRank(u, state.run));
+    const noBerserker = EP.berserkerWasted(state);
     for (const id in EP.items) {
       const it = EP.items[id];
       if (it.kind === 'boon') continue;
@@ -191,6 +210,7 @@
       const gated = it.kind === 'snowEvent' && !passivesMaxed;
       if (gated && !withGated) continue;
       if (slow[id]) continue;   // passive that would no longer pay back in time
+      if (id === 'berserker' && noBerserker) continue;   // capped attack speed: take Executioner instead
       const max = EP.itemMax(state, id), r = EP.rankOf(state, id);
       if (r >= max) continue;
       const routes = treeRoutes(state, id);
@@ -419,7 +439,11 @@
     if (!useGems) settings.gems = 'none';
     const ctxBase = { share: S.share, checkInH: S.checkInH, offlineCapH: S.offlineCapH, bins: coarse ? 40 : 56, manualCatch: S.manualCatch, manualMine: S.manualMine || 0, carryAC: goal.run === 'corrupted' };
     const timeline = [], buys = [], events = [];
-    let t = 0, reachedAt = null, lastRank = -1e9, ranked = null, corruptedAt = null, cache = {};
+    let t = 0, reachedAt = null, lastRank = -1e9, ranked = null, corruptedAt = null, cache = {}; const rebought = new Set(), freshCache = {};
+    // upgrades touching a capped stat (attack time 0.4 s, dodge, crit chance, auto mine, max on field): only these lose
+    // value suddenly from one rank to the next, so only these are re-valued between rankings
+    const CAPPED = ['atkTime', 'dodge', 'critCh', 'autoMine', 'maxField'], cappedMemo = {};
+    const capped = id => { if (cappedMemo[id] == null) { const it = EP.items[id], e = Object.assign({}, it.def.effects || {}, it.def.effectsCorrupt || {}); cappedMemo[id] = it.kind !== 'buddy' && CAPPED.some(k => e[k]); } return cappedMemo[id]; };
     const maxH = input.hoursLeft;
     const rewardsClaimed = {};
     const claimRewards = () => {
@@ -448,7 +472,7 @@
       ctx.bins = t < 48 && !coarse ? ctxBase.bins : 40;
       if (!ranked || t - lastRank >= rerankEvery) {
         ctxBase.boonRanking = EP.boonOrder(state, null);
-        ranked = EP.rankCandidates(state, ctx, settings, cache); lastRank = t; cache = {};
+        ranked = EP.rankCandidates(state, ctx, settings, cache); lastRank = t; cache = {}; rebought.clear();
       }
       // gems -> gem bars (smelting)
       if (useGems && wallet.gems >= d.gems.gemsPerBar) {
@@ -468,12 +492,23 @@
           if (!fresh.length) break;
           // value per rank kept from the last ranking; once a bundle's prerequisites are bought, later ranks get only
           // the upgrade's own value, not the prerequisites' value again
-          const valueOf = c => { const x = (ranked.routes || ranked.list).find(r => r.key === c.key) || ranked.list.find(r => r.id === c.id); if (!x) return 0; return x.steps.length !== c.steps.length ? Math.max(0, x.ownValue != null ? x.ownValue : x.value) : x.value; };
+          // An upgrade bought since the last ranking gets its next rank valued afresh: its value can fall off a cliff at a
+          // cap (Lighter Blade past the 0.4 s attack time cap only adds +1 attack), and the kept value overbought it.
+          let baseNow = null, statsNow = null;
+          // does this rank run into a cap (part of its effect lost)? Only then is the kept value wrong
+          const clipped = c => { const fk = 'c:' + c.key + '#' + buys.length; if (freshCache[fk] != null) return freshCache[fk];
+            if (!statsNow) statsNow = EP.computeStats(state).player;
+            const s2 = clone(state); applySteps(s2, c.steps); const p2 = EP.computeStats(s2).player, it = EP.items[c.id], e = Object.assign({}, it.def.effects || {}, it.def.effectsCorrupt || {});
+            return (freshCache[fk] = CAPPED.some(k => e[k] && Math.abs((p2[k] - statsNow[k]) - e[k]) > 1e-6)); };
+          const freshValue = c => { const fk = c.key + '#' + buys.length; if (freshCache[fk] != null) return freshCache[fk]; if (!baseNow) baseNow = EP.evalState(state, ctx);
+            const s2 = clone(state); applySteps(s2, c.steps); if (s2._newBoonPicks) { EP.assignBoonPicks(s2, s2._newBoonPicks, null, ctxBase.boonRanking); delete s2._newBoonPicks; }
+            const m = EP.evalState(s2, ctx); return (freshCache[fk] = Math.max(0, (m.front - baseNow.front) + incomeValue(baseNow, m, { lambda: ranked.lambda, horizonH: ctx.horizonH }))); };
+          const valueOf = c => { if (rebought.has(c.id) && capped(c.id) && clipped(c)) return freshValue(c); const x = (ranked.routes || ranked.list).find(r => r.key === c.key) || ranked.list.find(r => r.id === c.id); if (!x) return 0; return x.steps.length !== c.steps.length ? Math.max(0, x.ownValue != null ? x.ownValue : x.value) : x.value; };
           fresh.forEach(c => { c.value = valueOf(c); c.score = c.cost ? c.value / c.cost : 0; });
           fresh.sort((a, b) => b.score - a.score);
           const capOk = c => cur !== 'gemBars' || gemsSpent + c.cost * d.gems.gemsPerBar <= gemCap;
           const top = fresh.find(c => c.value > 1e-6 && capOk(c)); if (!top) break;
-          if (top.cost <= have()) { if (cur === 'gemBars') gemsSpent += top.cost * d.gems.gemsPerBar; spend(top.cost); applySteps(state, top.steps); buys.push({ h: t, id: top.id, to: top.rank, cur, cost: top.cost, steps: top.steps.map(x => ({ id: x.id, to: x.to })) });
+          if (top.cost <= have()) { if (cur === 'gemBars') gemsSpent += top.cost * d.gems.gemsPerBar; spend(top.cost); applySteps(state, top.steps); top.steps.forEach(x => rebought.add(x.id)); buys.push({ h: t, id: top.id, to: top.rank, cur, cost: top.cost, steps: top.steps.map(x => ({ id: x.id, to: x.to })) });
             if (state._newBoonPicks) { EP.assignBoonPicks(state, state._newBoonPicks, null, ctxBase.boonRanking); delete state._newBoonPicks; }
             if (EP.items[top.id].kind === 'buddy') state.buddies[top.id] = 1;
             continue; }
@@ -482,7 +517,7 @@
           // jumps ahead of it (e.g. Vitality at 87k must not go before Bigger Body at 104k, which gives twice the HP).
           const next = fresh.find(c => c !== top && c.value > 1e-6 && capOk(c) && c.cost <= top.cost * FILL_BLOCK);
           const filler = next && next.cost <= have() && next.cost <= top.cost * FILL_MAX ? next : null;
-          if (filler) { if (cur === 'gemBars') gemsSpent += filler.cost * d.gems.gemsPerBar; spend(filler.cost); applySteps(state, filler.steps); buys.push({ h: t, id: filler.id, to: filler.rank, cur, cost: filler.cost, steps: filler.steps.map(x => ({ id: x.id, to: x.to })) });
+          if (filler) { if (cur === 'gemBars') gemsSpent += filler.cost * d.gems.gemsPerBar; spend(filler.cost); applySteps(state, filler.steps); filler.steps.forEach(x => rebought.add(x.id)); buys.push({ h: t, id: filler.id, to: filler.rank, cur, cost: filler.cost, steps: filler.steps.map(x => ({ id: x.id, to: x.to })) });
             if (state._newBoonPicks) { EP.assignBoonPicks(state, state._newBoonPicks, null, ctxBase.boonRanking); delete state._newBoonPicks; }
             continue; }
           break;
